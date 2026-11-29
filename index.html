@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Botón CLICK</title>
+  <title>Vria VR - Modo Fluido</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -51,6 +51,7 @@
       background: #000;
       clip-path: inset(0 round 36% / 32%);
       -webkit-clip-path: inset(0 round 36% / 32%);
+      transform: translateZ(0);
     }
 
     .splash-screen {
@@ -64,7 +65,7 @@
       justify-content: center;
       gap: 4px;
       opacity: 1;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
       pointer-events: auto;
     }
 
@@ -78,7 +79,6 @@
       font-weight: 800;
       letter-spacing: 0.6px;
       color: #ffffff;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
     .splash-subtitle {
@@ -96,6 +96,7 @@
       height: 100%;
       z-index: 1;
       object-fit: cover;
+      transform: translateZ(0);
     }
 
     .zoomable-layer {
@@ -105,7 +106,7 @@
       height: 100%;
       z-index: 10;
       transform-origin: center center;
-      transition: transform 0.06s linear;
+      will-change: transform;
       pointer-events: none;
     }
 
@@ -205,7 +206,7 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.06s ease, background 0.08s ease;
     }
 
     .vr-btn:active, .key-btn:active, .app-list-btn:active, .btn-abrir-fuera:active,
@@ -214,7 +215,6 @@
       background: #22c55e !important;
       color: #052e16 !important;
       border-color: #bbf7d0 !important;
-      box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
     }
 
     .btn-camara {
@@ -588,6 +588,11 @@
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
     const TT_DEFAULT_ID = "7234000000000000001";
     const SPLASH_DURATION_MS = 2500;
+    const TRACKING_INTERVAL_MS = 110;
+    const MAX_HAND_SAMPLE_PX = 320;
+
+    const sampleCanvas = document.createElement("canvas");
+    const sampleCtx = sampleCanvas.getContext("2d", { alpha: false, willReadFrequently: false });
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -648,13 +653,13 @@
           splashScreens.forEach((splash) => {
             splash.style.display = "none";
           });
-        }, 260);
+        }, 210);
       }, SPLASH_DURATION_MS);
     }
 
     function applyDualEyeTransform() {
       zoomableLayers.forEach((layer) => {
-        layer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+        layer.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
       });
     }
 
@@ -775,7 +780,6 @@
       targetEl.dispatchEvent(new MouseEvent("click", { ...leftClickOpts, buttons: 0 }));
     }
 
-    // Dispara un toque rápido (saltar en juegos, anuncios, etc.) desde el botón CLICK
     function triggerQuickActionClick(sourceBtnEl) {
       let targetX = window.innerWidth / 2;
       let targetY = window.innerHeight / 2;
@@ -885,10 +889,7 @@
           : "https://www.roblox.com/home";
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-          setTimeout(() => {
-            frame.src = robloxUrl;
-          }, 35);
+          frame.src = robloxUrl;
         });
       } else if (appName === "google") {
         const googleEmbedUrl = rawQuery
@@ -896,29 +897,20 @@
           : "https://www.google.com/webhp?igu=1";
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-          setTimeout(() => {
-            frame.src = googleEmbedUrl;
-          }, 35);
+          frame.src = googleEmbedUrl;
         });
       } else if (appName === "youtube") {
         const leftYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
         const rightYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
         appEmbeds.forEach((frame, idx) => {
           frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-          setTimeout(() => {
-            frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
-          }, 35);
+          frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
         });
       } else if (appName === "tiktok") {
         const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
         appEmbeds.forEach((frame) => {
           frame.src = "about:blank";
-          frame.srcdoc = "";
-          setTimeout(() => {
-            frame.srcdoc = ttDoc;
-          }, 35);
+          frame.srcdoc = ttDoc;
         });
       }
 
@@ -940,7 +932,7 @@
     function flashTouch(el) {
       if (!el) return;
       el.classList.add("hand-touch");
-      setTimeout(() => el.classList.remove("hand-touch"), 240);
+      setTimeout(() => el.classList.remove("hand-touch"), 180);
     }
 
     function updateTwoHandZoom(landmarksList) {
@@ -990,7 +982,7 @@
       if (!hoveredEl) return false;
 
       hoveredEl.classList.add("hand-touch");
-      setTimeout(() => hoveredEl.classList.remove("hand-touch"), 220);
+      setTimeout(() => hoveredEl.classList.remove("hand-touch"), 180);
 
       if (hoveredEl === lastHandTouchedEl && now - lastHandTouchTime < 550) {
         return true;
@@ -1095,7 +1087,7 @@
         const handClosed = isHandClosed(landmarks);
 
         ctx.strokeStyle = handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.2;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
           const p1 = landmarks[startIdx];
           const p2 = landmarks[endIdx];
@@ -1112,26 +1104,24 @@
           const m = mapNormalizedPointToViewport(pt, viewportEl, videoEl);
           const px = m.screenX - canvasRect.left;
           const py = m.screenY - canvasRect.top;
-          const radius = idx === 8 ? 8.5 : 5;
+          const radius = idx === 8 ? 8 : 4.5;
 
-          ctx.save();
           ctx.fillStyle = idx === 8 ? "#fde047" : (handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff"));
           ctx.strokeStyle = "#09090b";
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(px, py, radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.restore();
         });
 
         const tip = landmarks[8];
         if (tip) {
           const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
           ctx.strokeStyle = canTouch ? "#22c55e" : "#ffffff";
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 14, 0, Math.PI * 2);
+          ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 13, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -1195,6 +1185,22 @@
       isSendingFrame = false;
     }
 
+    function sendDownscaledVideoFrame() {
+      const vw = videoLeft.videoWidth;
+      const vh = videoLeft.videoHeight;
+      if (!vw || !vh) return Promise.resolve();
+
+      const scale = Math.min(1, MAX_HAND_SAMPLE_PX / Math.max(vw, vh));
+      const sw = Math.max(64, Math.round(vw * scale));
+      const sh = Math.max(64, Math.round(vh * scale));
+      if (sampleCanvas.width !== sw || sampleCanvas.height !== sh) {
+        sampleCanvas.width = sw;
+        sampleCanvas.height = sh;
+      }
+      sampleCtx.drawImage(videoLeft, 0, 0, sw, sh);
+      return handsModel.send({ image: sampleCanvas });
+    }
+
     function startTrackingLoop() {
       stopTrackingLoop();
       const tick = async () => {
@@ -1210,7 +1216,7 @@
         ) {
           isSendingFrame = true;
           try {
-            await handsModel.send({ image: videoLeft });
+            await sendDownscaledVideoFrame();
           } catch (e) {
             // Reintenta en el siguiente ciclo
           } finally {
@@ -1220,9 +1226,9 @@
           clearHandCanvas();
         }
 
-        trackingTimerId = setTimeout(tick, 80);
+        trackingTimerId = setTimeout(tick, TRACKING_INTERVAL_MS);
       };
-      trackingTimerId = setTimeout(tick, 180);
+      trackingTimerId = setTimeout(tick, 140);
     }
 
     async function toggleCamera() {
@@ -1241,7 +1247,12 @@
         syncCanvasSize();
         await initHandsModel();
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            frameRate: { ideal: 24, max: 30 }
+          },
           audio: false
         });
         videoLeft.srcObject = cameraStream;
