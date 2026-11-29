@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - YouTube Sincronizado Sin Trabas</title>
+  <title>Vria VR - Un Solo Reproductor Sincronizado</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -74,29 +74,23 @@
       pointer-events: none;
     }
 
-    .app-embed, .yt-box, .sync-touch-layer {
+    .app-embed, .sync-touch-layer {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
     }
 
-    .app-embed, .yt-box {
+    .app-embed {
       z-index: 10;
       border: none;
       background: #09090b;
       display: none;
     }
 
-    .app-embed.visible, .yt-box.visible {
+    .app-embed.visible {
       display: block;
       pointer-events: auto;
-    }
-
-    .yt-box iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
     }
 
     .sync-touch-layer {
@@ -271,19 +265,19 @@
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      top: 44px;
+      top: 42px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
       flex-direction: column;
-      gap: 2px;
-      padding: 4px 6px;
-      border-radius: 26px;
-      background: rgba(12, 12, 16, 0.92);
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      gap: 1.5px;
+      padding: 3px 5px;
+      border-radius: 22px;
+      background: rgba(12, 12, 16, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       pointer-events: auto;
-      width: 84%;
-      max-width: 260px;
+      width: 78%;
+      max-width: 236px;
     }
 
     .eye-keyboard.visible {
@@ -305,11 +299,11 @@
     }
 
     .typed-preview {
-      min-height: 14px;
-      padding: 1px 6px;
-      border-radius: 12px;
+      min-height: 12px;
+      padding: 1px 5px;
+      border-radius: 10px;
       background: rgba(255, 255, 255, 0.1);
-      font-size: 8px;
+      font-size: 7.5px;
       color: #fff;
       text-align: center;
       overflow: hidden;
@@ -319,25 +313,25 @@
 
     .key-row {
       display: flex;
-      gap: 2px;
+      gap: 1.5px;
       justify-content: center;
     }
 
     .key-btn {
-      width: 18px;
-      height: 17px;
-      font-size: 7px;
+      width: 16.5px;
+      height: 15px;
+      font-size: 6.5px;
       border-radius: 34%;
     }
 
     .key-wide {
-      width: 36px;
-      font-size: 6px;
+      width: 33px;
+      font-size: 5.8px;
     }
 
     .key-space {
-      width: 50px;
-      font-size: 6px;
+      width: 46px;
+      font-size: 5.8px;
     }
   </style>
 </head>
@@ -347,7 +341,6 @@
       <div class="eye-viewport js-viewport">
         <video id="videoLeft" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
-          <div class="yt-box js-yt-box"><div id="ytPlayerLeft"></div></div>
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
         </div>
@@ -397,7 +390,6 @@
       <div class="eye-viewport js-viewport">
         <video id="videoRight" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
-          <div class="yt-box js-yt-box"><div id="ytPlayerRight"></div></div>
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
         </div>
@@ -455,7 +447,7 @@
     let handsReady = false;
     let isSendingFrame = false;
     let typedText = "";
-    let activeApp = null;
+    let appBoxOpen = false;
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -472,11 +464,6 @@
 
     const YT_SYNC_VIDEO = "dQw4w9WgXcQ";
     const TT_DEFAULT_ID = "7234000000000000001";
-
-    let ytApiReady = false;
-    let ytMaster = null;
-    let ytSlave = null;
-    let ytSyncInterval = null;
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -497,7 +484,6 @@
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
-    const ytBoxes = document.querySelectorAll(".js-yt-box");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
     const syncLayers = document.querySelectorAll(".js-sync-layer");
     const keyboards = document.querySelectorAll(".js-keyboard");
@@ -518,113 +504,6 @@
       [13, 17], [17, 18], [18, 19], [19, 20],
       [0, 17]
     ];
-
-    // Carga oficial de la API de YouTube para sincronizar ambos ojos sin eco ni trabas
-    const ytTag = document.createElement("script");
-    ytTag.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(ytTag);
-
-    window.onYouTubeIframeAPIReady = function () {
-      ytApiReady = true;
-    };
-
-    function stopYtSyncLoop() {
-      if (ytSyncInterval) {
-        clearInterval(ytSyncInterval);
-        ytSyncInterval = null;
-      }
-    }
-
-    function destroyYtPlayers() {
-      stopYtSyncLoop();
-      if (ytMaster && typeof ytMaster.destroy === "function") {
-        try { ytMaster.destroy(); } catch (e) {}
-      }
-      if (ytSlave && typeof ytSlave.destroy === "function") {
-        try { ytSlave.destroy(); } catch (e) {}
-      }
-      ytMaster = null;
-      ytSlave = null;
-    }
-
-    function startSyncedYoutube(videoId) {
-      destroyYtPlayers();
-
-      if (!ytApiReady || !window.YT || !window.YT.Player) {
-        setTimeout(() => {
-          if (activeApp === "youtube") startSyncedYoutube(videoId);
-        }, 250);
-        return;
-      }
-
-      ytMaster = new window.YT.Player("ytPlayerLeft", {
-        videoId: videoId,
-        playerVars: {
-          autoplay: 1,
-          playsinline: 1,
-          rel: 0,
-          modestbranding: 1
-        },
-        events: {
-          onReady: (e) => {
-            e.target.playVideo();
-          },
-          onStateChange: (e) => {
-            if (!ytSlave || typeof ytSlave.getPlayerState !== "function") return;
-            const t = ytMaster.getCurrentTime();
-            if (e.data === window.YT.PlayerState.PLAYING) {
-              ytSlave.seekTo(t, true);
-              ytSlave.playVideo();
-            } else if (e.data === window.YT.PlayerState.PAUSED) {
-              ytSlave.pauseVideo();
-              ytSlave.seekTo(t, true);
-            }
-          }
-        }
-      });
-
-      ytSlave = new window.YT.Player("ytPlayerRight", {
-        videoId: videoId,
-        playerVars: {
-          autoplay: 1,
-          playsinline: 1,
-          mute: 1,
-          controls: 0,
-          rel: 0,
-          modestbranding: 1
-        },
-        events: {
-          onReady: (e) => {
-            e.target.mute();
-            e.target.playVideo();
-          }
-        }
-      });
-
-      // Mantiene ambos ojos en el mismo segundo exacto sin duplicar audio
-      ytSyncInterval = setInterval(() => {
-        if (
-          activeApp !== "youtube" ||
-          !ytMaster ||
-          !ytSlave ||
-          typeof ytMaster.getCurrentTime !== "function" ||
-          typeof ytSlave.getCurrentTime !== "function"
-        ) {
-          return;
-        }
-        const state = ytMaster.getPlayerState();
-        if (state === window.YT.PlayerState.PLAYING) {
-          const masterTime = ytMaster.getCurrentTime();
-          const slaveTime = ytSlave.getCurrentTime();
-          if (Math.abs(masterTime - slaveTime) > 0.35) {
-            ytSlave.seekTo(masterTime, true);
-          }
-          if (ytSlave.getPlayerState() !== window.YT.PlayerState.PLAYING) {
-            ytSlave.playVideo();
-          }
-        }
-      }, 600);
-    }
 
     function applyDualEyeTransform() {
       zoomableLayers.forEach((layer) => {
@@ -653,17 +532,14 @@
     }
 
     function syncModeButtons() {
-      const appOpen = Boolean(activeApp);
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-
-      ytBoxes.forEach((box) => box.classList.toggle("visible", activeApp === "youtube"));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", activeApp === "google" || activeApp === "tiktok"));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appOpen && moveModeEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appOpen));
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
 
       if (!moveModeEnabled) {
         isDraggingSync = false;
@@ -749,21 +625,9 @@
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
-      activeApp = appName;
+      appBoxOpen = true;
       moveModeEnabled = false;
       resetDualEyeTransform();
-
-      if (appName === "youtube") {
-        appEmbeds.forEach((frame) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-        });
-        syncModeButtons();
-        startSyncedYoutube(YT_SYNC_VIDEO);
-        return;
-      }
-
-      destroyYtPlayers();
 
       if (appName === "google") {
         const googleEmbedUrl = rawQuery
@@ -774,6 +638,17 @@
           frame.src = "about:blank";
           setTimeout(() => {
             frame.src = googleEmbedUrl;
+          }, 35);
+        });
+      } else if (appName === "youtube") {
+        // Mismo video en ambos ojos, con un solo canal de audio principal y el otro silenciado
+        const leftYtUrl = `https://www.youtube.com/embed/${YT_SYNC_VIDEO}?autoplay=1&playsinline=1&loop=1&playlist=${YT_SYNC_VIDEO}`;
+        const rightYtUrl = `https://www.youtube.com/embed/${YT_SYNC_VIDEO}?autoplay=1&playsinline=1&mute=1&loop=1&playlist=${YT_SYNC_VIDEO}`;
+        appEmbeds.forEach((frame, idx) => {
+          frame.removeAttribute("srcdoc");
+          frame.src = "about:blank";
+          setTimeout(() => {
+            frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
           }, 35);
         });
       } else if (appName === "tiktok") {
@@ -791,9 +666,8 @@
     }
 
     function closeAppFrame() {
-      activeApp = null;
+      appBoxOpen = false;
       moveModeEnabled = false;
-      destroyYtPlayers();
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
