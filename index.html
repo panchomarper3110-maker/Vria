@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Doble Ojo en Todas las Apps</title>
+  <title>Vria VR - Sin Anuncio en un Ojo y Video en Otro</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -90,6 +90,33 @@
     .app-embed.visible {
       display: block;
       pointer-events: auto;
+    }
+
+    /* Un solo reproductor de YouTube en la pantalla central para evitar anuncio vs video entre ojos */
+    .single-yt-box {
+      position: fixed;
+      top: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56vw;
+      height: 50vh;
+      z-index: 24;
+      display: none;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #09090b;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    .single-yt-box.visible {
+      display: block;
+    }
+
+    .single-yt-box iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
     }
 
     .sync-touch-layer {
@@ -272,7 +299,7 @@
       left: 50%;
       top: 42px;
       transform: translateX(-50%);
-      z-index: 25;
+      z-index: 26;
       display: none;
       flex-direction: column;
       gap: 1.5px;
@@ -342,6 +369,11 @@
 </head>
 <body>
   <div id="vrStage" class="vr-stage">
+    <!-- Reproductor único de YouTube para evitar que en un ojo salga anuncio y en el otro video -->
+    <div id="singleYtBox" class="single-yt-box">
+      <iframe id="singleYtFrame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
+    </div>
+
     <div class="eye-panel" data-eye="left">
       <div class="eye-viewport js-viewport">
         <video id="videoLeft" autoplay playsinline muted></video>
@@ -466,7 +498,7 @@
     let handsReady = false;
     let isSendingFrame = false;
     let typedText = "";
-    let appBoxOpen = false;
+    let activeApp = null;
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -485,6 +517,8 @@
     const TT_DEFAULT_ID = "7234000000000000001";
 
     const vrStage = document.getElementById("vrStage");
+    const singleYtBox = document.getElementById("singleYtBox");
+    const singleYtFrame = document.getElementById("singleYtFrame");
     const videoLeft = document.getElementById("videoLeft");
     const videoRight = document.getElementById("videoRight");
     const canvasLeft = document.getElementById("canvasLeft");
@@ -529,6 +563,9 @@
       zoomableLayers.forEach((layer) => {
         layer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
       });
+      if (activeApp === "youtube") {
+        singleYtBox.style.transform = `translate(calc(-50% + ${panX}px), ${panY}px) scale(${zoomScale})`;
+      }
     }
 
     function resetDualEyeTransform() {
@@ -536,6 +573,7 @@
       panY = 0;
       zoomScale = 1;
       prevTwoHandDist = null;
+      singleYtBox.style.transform = "translateX(-50%)";
       applyDualEyeTransform();
     }
 
@@ -552,14 +590,17 @@
     }
 
     function syncModeButtons() {
+      const appOpen = Boolean(activeApp);
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
+
+      singleYtBox.classList.toggle("visible", activeApp === "youtube");
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", activeApp === "google" || activeApp === "tiktok"));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", appOpen && moveModeEnabled));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appOpen));
 
       if (!moveModeEnabled) {
         isDraggingSync = false;
@@ -653,11 +694,21 @@
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
-      appBoxOpen = true;
+      activeApp = appName;
       moveModeEnabled = false;
       resetDualEyeTransform();
 
-      if (appName === "google") {
+      if (appName === "youtube") {
+        appEmbeds.forEach((frame) => {
+          frame.removeAttribute("srcdoc");
+          frame.src = "about:blank";
+        });
+        singleYtFrame.src = "about:blank";
+        setTimeout(() => {
+          singleYtFrame.src = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
+        }, 35);
+      } else if (appName === "google") {
+        singleYtFrame.src = "about:blank";
         const googleEmbedUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${q}`
           : "https://www.google.com/webhp?igu=1";
@@ -668,18 +719,8 @@
             frame.src = googleEmbedUrl;
           }, 35);
         });
-      } else if (appName === "youtube") {
-        // Se repite en ambos ojos (izquierdo con audio, derecho muteado) para evitar doble audio
-        const leftYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
-        const rightYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
-        appEmbeds.forEach((frame, idx) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-          setTimeout(() => {
-            frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
-          }, 35);
-        });
       } else if (appName === "tiktok") {
+        singleYtFrame.src = "about:blank";
         const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
         appEmbeds.forEach((frame) => {
           frame.src = "about:blank";
@@ -694,8 +735,9 @@
     }
 
     function closeAppFrame() {
-      appBoxOpen = false;
+      activeApp = null;
       moveModeEnabled = false;
+      singleYtFrame.src = "about:blank";
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
