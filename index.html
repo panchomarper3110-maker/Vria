@@ -178,25 +178,11 @@
       border-color: rgba(134, 239, 172, 0.9) !important;
     }
 
-    .status-pill {
-      position: absolute;
-      top: 46px;
-      right: 8px;
-      z-index: 22;
-      padding: 2px 7px;
-      border-radius: 14px;
-      background: rgba(0, 0, 0, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      font-size: 8px;
-      color: #bbf7d0;
-      pointer-events: none;
-    }
-
-    /* Teclado posicionado arriba de los botones inferiores para no chocar */
+    /* Teclado posicionado arriba, debajo de los botones superiores */
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      bottom: 48px;
+      top: 46px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
@@ -213,6 +199,20 @@
 
     .eye-keyboard.visible {
       display: flex;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 132px;
+      right: 8px;
+      z-index: 22;
+      padding: 2px 7px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 8px;
+      color: #bbf7d0;
+      pointer-events: none;
     }
 
     .typed-preview {
@@ -266,11 +266,11 @@
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
         <button class="vr-btn btn-tiktok js-tiktok" type="button">TIKTOK</button>
       </div>
-      <div class="status-pill js-status">MANOS: LISTO</div>
       <div class="eye-keyboard visible js-keyboard">
         <div class="typed-preview js-preview"></div>
         <div class="js-keys"></div>
       </div>
+      <div class="status-pill js-status">MANOS: LISTO</div>
     </div>
 
     <div class="eye-panel" data-eye="right">
@@ -285,11 +285,11 @@
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
         <button class="vr-btn btn-tiktok js-tiktok" type="button">TIKTOK</button>
       </div>
-      <div class="status-pill js-status">MANOS: LISTO</div>
       <div class="eye-keyboard visible js-keyboard">
         <div class="typed-preview js-preview"></div>
         <div class="js-keys"></div>
       </div>
+      <div class="status-pill js-status">MANOS: LISTO</div>
     </div>
   </div>
 
