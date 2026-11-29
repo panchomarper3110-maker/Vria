@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Modo Fluido</title>
+  <title>Vria VR - Play Store</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -266,29 +266,29 @@
 
     .app-list-menu {
       position: absolute;
-      bottom: 10px;
+      bottom: 8px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 22;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1.5px;
       pointer-events: none;
     }
 
     .app-list-btn {
-      width: 78px;
-      height: 18px;
-      font-size: 6.3px;
-      border-radius: 9px;
+      width: 82px;
+      height: 16.5px;
+      font-size: 6px;
+      border-radius: 8.5px;
       gap: 4px;
       padding: 0 6px;
       justify-content: flex-start;
     }
 
     .app-logo-svg {
-      width: 10.5px;
-      height: 10.5px;
+      width: 10px;
+      height: 10px;
       flex-shrink: 0;
     }
 
@@ -315,15 +315,10 @@
       border-color: rgba(37, 244, 238, 0.85);
     }
 
-    .btn-click-accion {
-      position: absolute;
-      bottom: 38px;
-      left: 14px;
-      width: 44px;
-      height: 22px;
-      font-size: 6.8px;
-      background: #2563eb;
-      border-color: rgba(147, 197, 253, 0.85);
+    .btn-playstore {
+      background: #0f172a;
+      color: #fff;
+      border-color: rgba(52, 211, 153, 0.85);
     }
 
     .btn-cerrar-app {
@@ -477,8 +472,15 @@
             </svg>
             <span>TIKTOK</span>
           </button>
+          <button class="app-list-btn btn-playstore js-playstore" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="5,3 19,12 5,21" fill="#34d399"/>
+              <polygon points="5,3 13.5,12 5,12" fill="#38bdf8"/>
+              <polygon points="5,12 13.5,12 5,21" fill="#fbbf24"/>
+            </svg>
+            <span>PLAY STORE</span>
+          </button>
         </div>
-        <button class="vr-btn btn-click-accion js-click-accion" type="button">CLICK</button>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard js-keyboard">
@@ -542,8 +544,15 @@
             </svg>
             <span>TIKTOK</span>
           </button>
+          <button class="app-list-btn btn-playstore js-playstore" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="5,3 19,12 5,21" fill="#34d399"/>
+              <polygon points="5,3 13.5,12 5,12" fill="#38bdf8"/>
+              <polygon points="5,12 13.5,12 5,21" fill="#fbbf24"/>
+            </svg>
+            <span>PLAY STORE</span>
+          </button>
         </div>
-        <button class="vr-btn btn-click-accion js-click-accion" type="button">CLICK</button>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard js-keyboard">
@@ -557,10 +566,8 @@
   <script>
     let handDetectionEnabled = true;
     let indexTouchActive = false;
-    let sawClosedHand = false;
-    let sawOpenedAfterClose = false;
-    let lastCycleTriggerTime = 0;
-    let cycleBadgeUntil = 0;
+    let lastRightClickTime = 0;
+    let rightClickBadgeUntil = 0;
     let keyboardEnabled = false;
     let moveModeEnabled = false;
     let cameraStream = null;
@@ -614,7 +621,7 @@
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
-    const btnsClickAccion = document.querySelectorAll(".js-click-accion");
+    const btnsPlaystore = document.querySelectorAll(".js-playstore");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
     const fallbackBanners = document.querySelectorAll(".js-fallback-banner");
     const fallbackTexts = document.querySelectorAll(".js-fallback-text");
@@ -701,8 +708,6 @@
       }
 
       if (!handDetectionEnabled) {
-        sawClosedHand = false;
-        sawOpenedAfterClose = false;
         setHandStatus("MANOS: OFF");
       } else if (!cameraStream) {
         setHandStatus("MANOS: ACTIVA CÁMARA");
@@ -730,6 +735,29 @@
       return Math.hypot(tip.x - wrist.x, tip.y - wrist.y) > Math.hypot(pip.x - wrist.x, pip.y - wrist.y) * 1.12;
     }
 
+    function isThumbExtended(landmarks) {
+      if (!landmarks || landmarks.length < 21) return false;
+      const indexMcp = landmarks[5];
+      const thumbTip = landmarks[4];
+      const thumbIp = landmarks[3];
+      const wrist = landmarks[0];
+      const tipToIndexMcp = Math.hypot(thumbTip.x - indexMcp.x, thumbTip.y - indexMcp.y);
+      const ipToIndexMcp = Math.hypot(thumbIp.x - indexMcp.x, thumbIp.y - indexMcp.y);
+      const tipToWrist = Math.hypot(thumbTip.x - wrist.x, thumbTip.y - wrist.y);
+      const ipToWrist = Math.hypot(thumbIp.x - wrist.x, thumbIp.y - wrist.y);
+      return tipToIndexMcp > ipToIndexMcp * 1.12 && tipToWrist > ipToWrist * 1.04;
+    }
+
+    function isPhotoRightClickGesture(landmarks) {
+      if (!landmarks || landmarks.length < 21) return false;
+      const thumbUp = isThumbExtended(landmarks);
+      const indexExtended = isFingerExtended(landmarks, 8, 6);
+      const middleFolded = !isFingerExtended(landmarks, 12, 10);
+      const ringFolded = !isFingerExtended(landmarks, 16, 14);
+      const pinkyFolded = !isFingerExtended(landmarks, 20, 18);
+      return thumbUp && indexExtended && middleFolded && ringFolded && pinkyFolded;
+    }
+
     function isIndexFingerExtended(landmarks) {
       if (!landmarks || landmarks.length < 21) return false;
       const indexExtended = isFingerExtended(landmarks, 8, 6);
@@ -738,79 +766,32 @@
       return indexExtended && middleFolded && ringFolded;
     }
 
-    function isHandOpen(landmarks) {
-      if (!landmarks || landmarks.length < 21) return false;
-      return (
-        isFingerExtended(landmarks, 8, 6) &&
-        isFingerExtended(landmarks, 12, 10) &&
-        isFingerExtended(landmarks, 16, 14) &&
-        isFingerExtended(landmarks, 20, 18)
-      );
-    }
+    function dispatchRightClickAtPoint(screenX, screenY) {
+      const now = performance.now();
+      if (now - lastRightClickTime < 750) return false;
+      lastRightClickTime = now;
+      rightClickBadgeUntil = now + 750;
 
-    function isHandClosed(landmarks) {
-      if (!landmarks || landmarks.length < 21) return false;
-      return (
-        !isFingerExtended(landmarks, 8, 6) &&
-        !isFingerExtended(landmarks, 12, 10) &&
-        !isFingerExtended(landmarks, 16, 14) &&
-        !isFingerExtended(landmarks, 20, 18)
-      );
-    }
-
-    function dispatchTapAtPoint(screenX, screenY) {
       const targetEl = document.elementFromPoint(screenX, screenY);
-      if (!targetEl) return;
-      const leftClickOpts = {
+      if (!targetEl) return false;
+
+      const rightClickOpts = {
         bubbles: true,
         cancelable: true,
-        button: 0,
-        buttons: 1,
+        button: 2,
+        buttons: 2,
         clientX: screenX,
         clientY: screenY
       };
       if (typeof window.PointerEvent === "function") {
-        targetEl.dispatchEvent(new PointerEvent("pointerdown", { ...leftClickOpts, pointerId: 1, pointerType: "mouse" }));
+        targetEl.dispatchEvent(new PointerEvent("pointerdown", { ...rightClickOpts, pointerId: 1, pointerType: "mouse" }));
       }
-      targetEl.dispatchEvent(new MouseEvent("mousedown", leftClickOpts));
+      targetEl.dispatchEvent(new MouseEvent("mousedown", rightClickOpts));
       if (typeof window.PointerEvent === "function") {
-        targetEl.dispatchEvent(new PointerEvent("pointerup", { ...leftClickOpts, buttons: 0, pointerId: 1, pointerType: "mouse" }));
+        targetEl.dispatchEvent(new PointerEvent("pointerup", { ...rightClickOpts, buttons: 0, pointerId: 1, pointerType: "mouse" }));
       }
-      targetEl.dispatchEvent(new MouseEvent("mouseup", { ...leftClickOpts, buttons: 0 }));
-      targetEl.dispatchEvent(new MouseEvent("click", { ...leftClickOpts, buttons: 0 }));
-    }
-
-    function triggerQuickActionClick(sourceBtnEl) {
-      let targetX = window.innerWidth / 2;
-      let targetY = window.innerHeight / 2;
-
-      if (lastHandIndexPos) {
-        targetX = lastHandIndexPos.x;
-        targetY = lastHandIndexPos.y;
-      } else if (sourceBtnEl) {
-        const panel = sourceBtnEl.closest(".eye-panel");
-        const vp = panel ? panel.querySelector(".js-viewport") : viewports[0];
-        if (vp) {
-          const rect = vp.getBoundingClientRect();
-          targetX = rect.left + rect.width * 0.5;
-          targetY = rect.top + rect.height * 0.5;
-        }
-      }
-
-      dispatchTapAtPoint(targetX, targetY);
-      setHandStatus("CLICK: SALTADO / TOQUE");
-    }
-
-    function triggerPrimaryTapAtPoint(screenX, screenY) {
-      const now = performance.now();
-      if (now - lastCycleTriggerTime < 650) return false;
-      lastCycleTriggerTime = now;
-      cycleBadgeUntil = now + 700;
-
-      const hitBtn = triggerButtonAtPoint(screenX, screenY);
-      if (hitBtn) return true;
-
-      dispatchTapAtPoint(screenX, screenY);
+      targetEl.dispatchEvent(new MouseEvent("mouseup", { ...rightClickOpts, buttons: 0 }));
+      targetEl.dispatchEvent(new MouseEvent("contextmenu", rightClickOpts));
       return true;
     }
 
@@ -857,6 +838,9 @@
       if (appName === "google") {
         return rawQuery ? `https://www.google.com/search?q=${q}` : "https://www.google.com";
       }
+      if (appName === "playstore") {
+        return rawQuery ? `https://play.google.com/store/search?q=${q}&c=apps` : "https://play.google.com/store";
+      }
       return "https://www.tiktok.com";
     }
 
@@ -877,7 +861,8 @@
         roblox: "ROBLOX (puede bloquear marco)",
         youtube: "YOUTUBE",
         google: "GOOGLE",
-        tiktok: "TIKTOK (puede bloquear marco)"
+        tiktok: "TIKTOK (puede bloquear marco)",
+        playstore: "PLAY STORE (puede bloquear marco)"
       };
       fallbackTexts.forEach((el) => {
         el.textContent = labelMap[appName] || appName.toUpperCase();
@@ -898,6 +883,14 @@
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = googleEmbedUrl;
+        });
+      } else if (appName === "playstore") {
+        const playStoreUrl = rawQuery
+          ? `https://play.google.com/store/search?q=${q}&c=apps`
+          : "https://play.google.com/store";
+        appEmbeds.forEach((frame) => {
+          frame.removeAttribute("srcdoc");
+          frame.src = playStoreUrl;
         });
       } else if (appName === "youtube") {
         const leftYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
@@ -1024,22 +1017,14 @@
       }
 
       const primaryVp = viewports[0];
-      const hand = landmarksList[0];
-      const handClosed = isHandClosed(hand);
-      const handOpen = isHandOpen(hand);
-      const pointerPoint = mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft);
 
-      if (handClosed) {
-        if (sawClosedHand && sawOpenedAfterClose) {
-          triggerPrimaryTapAtPoint(pointerPoint.screenX, pointerPoint.screenY);
-          sawClosedHand = true;
-          sawOpenedAfterClose = false;
-        } else {
-          sawClosedHand = true;
-          sawOpenedAfterClose = false;
+      for (const hand of landmarksList) {
+        if (isPhotoRightClickGesture(hand) && hand[8]) {
+          const rcPt = primaryVp
+            ? mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft)
+            : { screenX: hand[8].x * window.innerWidth, screenY: hand[8].y * window.innerHeight };
+          dispatchRightClickAtPoint(rcPt.screenX, rcPt.screenY);
         }
-      } else if (handOpen && sawClosedHand) {
-        sawOpenedAfterClose = true;
       }
 
       const extendedHands = landmarksList.filter((h) => isIndexFingerExtended(h));
@@ -1083,10 +1068,10 @@
       const canvasRect = canvas.getBoundingClientRect();
 
       for (const landmarks of landmarksList) {
+        const rightClickPose = isPhotoRightClickGesture(landmarks);
         const canTouch = isIndexFingerExtended(landmarks);
-        const handClosed = isHandClosed(landmarks);
 
-        ctx.strokeStyle = handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
+        ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
         ctx.lineWidth = 2.2;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
           const p1 = landmarks[startIdx];
@@ -1106,7 +1091,7 @@
           const py = m.screenY - canvasRect.top;
           const radius = idx === 8 ? 8 : 4.5;
 
-          ctx.fillStyle = idx === 8 ? "#fde047" : (handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff"));
+          ctx.fillStyle = idx === 8 ? "#fde047" : (rightClickPose ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff"));
           ctx.strokeStyle = "#09090b";
           ctx.lineWidth = 1.8;
           ctx.beginPath();
@@ -1118,7 +1103,7 @@
         const tip = landmarks[8];
         if (tip) {
           const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
-          ctx.strokeStyle = canTouch ? "#22c55e" : "#ffffff";
+          ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff");
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 13, 0, Math.PI * 2);
@@ -1153,20 +1138,19 @@
             return;
           }
           const multiLandmarks = results.multiHandLandmarks || [];
+          const rightClickCount = multiLandmarks.filter((h) => isPhotoRightClickGesture(h)).length;
           const extendedCount = multiLandmarks.filter((h) => isIndexFingerExtended(h)).length;
           const zoomLabel = Math.abs(zoomScale - 1) > 0.03 ? ` | Z:${zoomScale.toFixed(2)}x` : "";
           const moveLabel = moveModeEnabled ? " | MOVER:ON" : "";
-          const tapLabel = performance.now() < cycleBadgeUntil ? " | CLIC IZQ OK" : "";
+          const rcLabel = performance.now() < rightClickBadgeUntil ? " | CLIC DER OK" : "";
           if (!multiLandmarks.length) {
-            setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${tapLabel}`);
+            setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${rcLabel}`);
+          } else if (rightClickCount > 0) {
+            setHandStatus(`CLIC DER SEÑA (${rightClickCount})${zoomLabel}${moveLabel}${rcLabel}`);
           } else if (extendedCount > 0) {
-            setHandStatus(`DEDO ACTIVO (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
-          } else if (sawClosedHand && sawOpenedAfterClose) {
-            setHandStatus(`CIERRA = CLIC IZQ${zoomLabel}${moveLabel}${tapLabel}`);
-          } else if (sawClosedHand) {
-            setHandStatus(`ABRE Y CIERRA 1X${zoomLabel}${moveLabel}${tapLabel}`);
+            setHandStatus(`DEDO ACTIVO (${extendedCount})${zoomLabel}${moveLabel}${rcLabel}`);
           } else {
-            setHandStatus(`MANOS: ACTIVA${zoomLabel}${moveLabel}${tapLabel}`);
+            setHandStatus(`MANOS: ACTIVA${zoomLabel}${moveLabel}${rcLabel}`);
           }
           drawHandLandmarksForEye(ctxLeft, canvasLeft, viewports[0], videoLeft, multiLandmarks);
           drawHandLandmarksForEye(ctxRight, canvasRight, viewports[1], videoRight, multiLandmarks);
@@ -1273,8 +1257,6 @@
       vrStage.classList.toggle("flipped");
       typedText = "";
       indexTouchActive = false;
-      sawClosedHand = false;
-      sawOpenedAfterClose = false;
       closeAppFrame();
       syncPreviews();
       clearHandCanvas();
@@ -1386,8 +1368,6 @@
       handDetectionEnabled = !handDetectionEnabled;
       if (!handDetectionEnabled) {
         indexTouchActive = false;
-        sawClosedHand = false;
-        sawOpenedAfterClose = false;
         clearHandCanvas();
       }
       syncModeButtons();
@@ -1413,9 +1393,9 @@
       flashTouch(b);
       openAppInViewport("tiktok");
     }));
-    btnsClickAccion.forEach((b) => b.addEventListener("click", () => {
+    btnsPlaystore.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      triggerQuickActionClick(b);
+      openAppInViewport("playstore");
     }));
     btnsAbrirFuera.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
