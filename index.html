@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - ?v=78</title>
+  <title>Vria VR - ?v=79</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -106,8 +106,9 @@
       height: 100%;
       z-index: 10;
       transform-origin: center center;
-      will-change: transform;
+      will-change: transform, opacity;
       pointer-events: none;
+      transition: opacity 0.14s ease;
     }
 
     .app-embed, .sync-touch-layer {
@@ -193,7 +194,7 @@
       pointer-events: none;
     }
 
-    .vr-btn, .key-btn, .app-list-btn {
+    .vr-btn, .key-btn, .app-list-btn, .yt-rem-btn {
       position: relative;
       overflow: hidden;
       pointer-events: auto;
@@ -211,8 +212,8 @@
       transition: transform 0.06s ease, background 0.08s ease;
     }
 
-    .vr-btn:active, .key-btn:active, .app-list-btn:active, .btn-abrir-fuera:active,
-    .vr-btn.hand-touch, .key-btn.hand-touch, .app-list-btn.hand-touch, .btn-abrir-fuera.hand-touch {
+    .vr-btn:active, .key-btn:active, .app-list-btn:active, .btn-abrir-fuera:active, .yt-rem-btn:active,
+    .vr-btn.hand-touch, .key-btn.hand-touch, .app-list-btn.hand-touch, .btn-abrir-fuera.hand-touch, .yt-rem-btn.hand-touch {
       transform: scale(0.92);
       background: #22c55e !important;
       color: #052e16 !important;
@@ -268,36 +269,29 @@
 
     .app-list-menu {
       position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
+      bottom: 38px;
+      left: 14px;
       z-index: 22;
       display: flex;
       flex-direction: column;
-      gap: 1.5px;
+      gap: 2px;
       pointer-events: none;
     }
 
     .app-list-btn {
-      width: 82px;
-      height: 16.5px;
-      font-size: 6px;
-      border-radius: 8.5px;
+      width: 78px;
+      height: 16px;
+      font-size: 5.8px;
+      border-radius: 8px;
       gap: 4px;
-      padding: 0 6px;
+      padding: 0 5.5px;
       justify-content: flex-start;
     }
 
     .app-logo-svg {
-      width: 10px;
-      height: 10px;
+      width: 9.5px;
+      height: 9.5px;
       flex-shrink: 0;
-    }
-
-    .btn-minecraft {
-      background: #14281d;
-      color: #dcfce7;
-      border-color: rgba(74, 222, 128, 0.85);
     }
 
     .btn-youtube {
@@ -328,8 +322,8 @@
       bottom: 12px;
       left: 14px;
       width: 44px;
-      height: 22px;
-      font-size: 6.8px;
+      height: 20px;
+      font-size: 6.5px;
       background: #b45309;
       border-color: rgba(253, 230, 138, 0.7);
       display: none;
@@ -337,6 +331,56 @@
 
     .btn-cerrar-app.visible {
       display: inline-flex;
+    }
+
+    .yt-remote {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 28;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 7px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(248, 113, 113, 0.85);
+      pointer-events: auto;
+    }
+
+    .yt-remote.visible {
+      display: flex;
+    }
+
+    .yt-remote-title {
+      font-size: 6.2px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fca5a5;
+      text-transform: uppercase;
+    }
+
+    .yt-remote-row {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .yt-rem-btn {
+      height: 18px;
+      padding: 0 6px;
+      font-size: 6px;
+      border-radius: 7px;
+      background: #27272a;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .yt-rem-exit {
+      background: #991b1b;
+      border-color: rgba(254, 202, 202, 0.75);
     }
 
     .active-mode {
@@ -444,15 +488,6 @@
           <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
         </div>
         <div class="app-list-menu">
-          <button class="app-list-btn btn-minecraft js-minecraft" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
-              <rect x="7" y="8" width="3.5" height="3.5" fill="#111827"/>
-              <rect x="13.5" y="8" width="3.5" height="3.5" fill="#111827"/>
-              <rect x="10.25" y="11.5" width="3.5" height="5" fill="#111827"/>
-            </svg>
-            <span>MINECRAFT</span>
-          </button>
           <button class="app-list-btn btn-youtube js-youtube" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
@@ -484,6 +519,15 @@
             </svg>
             <span>PLAY STORE</span>
           </button>
+        </div>
+        <div class="yt-remote js-yt-remote">
+          <div class="yt-remote-title">CONTROL YT (MIRADA ABAJO)</div>
+          <div class="yt-remote-row">
+            <button class="yt-rem-btn js-yt-playpause" type="button">PLAY/PAUSA</button>
+            <button class="yt-rem-btn js-yt-mute" type="button">MUTE</button>
+            <button class="yt-rem-btn js-yt-reload" type="button">RECARGAR</button>
+            <button class="yt-rem-btn yt-rem-exit js-yt-exit" type="button">SALIR</button>
+          </div>
         </div>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
@@ -518,15 +562,6 @@
           <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
         </div>
         <div class="app-list-menu">
-          <button class="app-list-btn btn-minecraft js-minecraft" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
-              <rect x="7" y="8" width="3.5" height="3.5" fill="#111827"/>
-              <rect x="13.5" y="8" width="3.5" height="3.5" fill="#111827"/>
-              <rect x="10.25" y="11.5" width="3.5" height="5" fill="#111827"/>
-            </svg>
-            <span>MINECRAFT</span>
-          </button>
           <button class="app-list-btn btn-youtube js-youtube" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
@@ -558,6 +593,15 @@
             </svg>
             <span>PLAY STORE</span>
           </button>
+        </div>
+        <div class="yt-remote js-yt-remote">
+          <div class="yt-remote-title">CONTROL YT (MIRADA ABAJO)</div>
+          <div class="yt-remote-row">
+            <button class="yt-rem-btn js-yt-playpause" type="button">PLAY/PAUSA</button>
+            <button class="yt-rem-btn js-yt-mute" type="button">MUTE</button>
+            <button class="yt-rem-btn js-yt-reload" type="button">RECARGAR</button>
+            <button class="yt-rem-btn yt-rem-exit js-yt-exit" type="button">SALIR</button>
+          </div>
         </div>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
@@ -598,8 +642,17 @@
     let dragStartY = 0;
     let lastHandIndexPos = null;
 
+    let gyroEnabled = false;
+    let gyroBaseBeta = null;
+    let gyroBaseGamma = null;
+    let gyroOffsetX = 0;
+    let gyroOffsetY = 0;
+    let gyroOpacity = 1;
+    let lookingDownForYt = false;
+    let ytPaused = false;
+    let ytMuted = false;
+
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
-    const TT_DEFAULT_ID = "7234000000000000001";
     const SPLASH_DURATION_MS = 2500;
     const TRACKING_INTERVAL_MS = 110;
     const MAX_HAND_SAMPLE_PX = 320;
@@ -623,7 +676,6 @@
     const btnsManos = document.querySelectorAll(".js-manos");
     const btnsTeclado = document.querySelectorAll(".js-teclado");
     const btnsMover = document.querySelectorAll(".js-mover");
-    const btnsMinecraft = document.querySelectorAll(".js-minecraft");
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
@@ -637,6 +689,11 @@
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
     const statusPills = document.querySelectorAll(".js-status");
+    const ytRemotes = document.querySelectorAll(".js-yt-remote");
+    const btnsYtPlayPause = document.querySelectorAll(".js-yt-playpause");
+    const btnsYtMute = document.querySelectorAll(".js-yt-mute");
+    const btnsYtReload = document.querySelectorAll(".js-yt-reload");
+    const btnsYtExit = document.querySelectorAll(".js-yt-exit");
 
     const ROWS = [
       ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
@@ -671,8 +728,11 @@
     }
 
     function applyDualEyeTransform() {
+      const totalX = panX + gyroOffsetX;
+      const totalY = panY + gyroOffsetY;
       zoomableLayers.forEach((layer) => {
-        layer.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
+        layer.style.transform = `translate3d(${totalX}px, ${totalY}px, 0) scale(${zoomScale})`;
+        layer.style.opacity = String(gyroOpacity);
       });
     }
 
@@ -680,6 +740,11 @@
       panX = 0;
       panY = 0;
       zoomScale = 1;
+      gyroOffsetX = 0;
+      gyroOffsetY = 0;
+      gyroOpacity = 1;
+      gyroBaseBeta = null;
+      gyroBaseGamma = null;
       prevTwoHandDist = null;
       applyDualEyeTransform();
     }
@@ -696,6 +761,11 @@
       });
     }
 
+    function syncYtRemoteVisibility() {
+      const showRemote = appBoxOpen && currentAppName === "youtube" && lookingDownForYt;
+      ytRemotes.forEach((el) => el.classList.toggle("visible", showRemote));
+    }
+
     function syncModeButtons() {
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
@@ -706,6 +776,7 @@
       syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
       btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
       fallbackBanners.forEach((banner) => banner.classList.toggle("visible", appBoxOpen));
+      syncYtRemoteVisibility();
 
       if (!moveModeEnabled) {
         isDraggingSync = false;
@@ -720,6 +791,72 @@
       } else if (!handsReady) {
         setHandStatus("MANOS: CARGANDO...");
       }
+    }
+
+    function handleDeviceOrientation(event) {
+      if (event.beta === null || event.gamma === null) return;
+      if (gyroBaseBeta === null || gyroBaseGamma === null) {
+        gyroBaseBeta = event.beta;
+        gyroBaseGamma = event.gamma;
+      }
+
+      let deltaBeta = event.beta - gyroBaseBeta;
+      let deltaGamma = event.gamma - gyroBaseGamma;
+      if (deltaGamma > 180) deltaGamma -= 360;
+      if (deltaGamma < -180) deltaGamma += 360;
+
+      // Si el usuario se voltea o gira mucho la cabeza, la vista VR se desplaza/atenúa
+      const absYaw = Math.abs(deltaGamma);
+      if (absYaw > 35) {
+        gyroOffsetX = Math.max(-220, Math.min(220, -deltaGamma * 2.2));
+        gyroOpacity = Math.max(0.2, 1 - ((absYaw - 35) / 90));
+      } else {
+        gyroOffsetX = -deltaGamma * 1.1;
+        gyroOpacity = 1;
+      }
+      gyroOffsetY = Math.max(-140, Math.min(140, -deltaBeta * 1.2));
+      applyDualEyeTransform();
+
+      // Mirar hacia abajo en YouTube muestra el control remoto
+      lookingDownForYt = appBoxOpen && currentAppName === "youtube" && deltaBeta > 18;
+      syncYtRemoteVisibility();
+    }
+
+    async function enableGyroscope() {
+      if (gyroEnabled) return;
+      try {
+        if (
+          typeof window.DeviceOrientationEvent !== "undefined" &&
+          typeof window.DeviceOrientationEvent.requestPermission === "function"
+        ) {
+          const perm = await window.DeviceOrientationEvent.requestPermission();
+          if (perm !== "granted") return;
+        }
+        window.addEventListener("deviceorientation", handleDeviceOrientation, true);
+        gyroEnabled = true;
+      } catch (e) {
+        // Ignorado si el navegador o dispositivo no lo permite
+      }
+    }
+
+    function sendYoutubeCommand(funcName, args = []) {
+      appEmbeds.forEach((frame) => {
+        if (!frame.contentWindow) return;
+        frame.contentWindow.postMessage(
+          JSON.stringify({ event: "command", func: funcName, args }),
+          "*"
+        );
+      });
+    }
+
+    function buildYoutubeEmbedUrl(muted) {
+      const rawQuery = typedText.trim();
+      const q = encodeURIComponent(rawQuery);
+      const muteParam = muted ? "&mute=1" : "";
+      if (rawQuery) {
+        return `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1&enablejsapi=1${muteParam}`;
+      }
+      return `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0&enablejsapi=1${muteParam}`;
     }
 
     function syncCanvasSize() {
@@ -754,6 +891,7 @@
       return tipToIndexMcp > ipToIndexMcp * 1.12 && tipToWrist > ipToWrist * 1.04;
     }
 
+    // Clic derecho: pulgar e índice extendidos, medio/anular/meñique doblados
     function isPhotoRightClickGesture(landmarks) {
       if (!landmarks || landmarks.length < 21) return false;
       const thumbUp = isThumbExtended(landmarks);
@@ -764,8 +902,10 @@
       return thumbUp && indexExtended && middleFolded && ringFolded && pinkyFolded;
     }
 
-    function isIndexFingerExtended(landmarks) {
+    // Acercamiento/zoom: dedo índice extendido y pulgar NO extendido en pose de clic derecho
+    function isZoomFingerGesture(landmarks) {
       if (!landmarks || landmarks.length < 21) return false;
+      if (isPhotoRightClickGesture(landmarks)) return false;
       const indexExtended = isFingerExtended(landmarks, 8, 6);
       const middleFolded = !isFingerExtended(landmarks, 12, 10);
       const ringFolded = !isFingerExtended(landmarks, 16, 14);
@@ -801,43 +941,9 @@
       return true;
     }
 
-    function buildTiktokEmbedHtml(videoId) {
-      return `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #09090b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #000;
-    }
-  </style>
-</head>
-<body>
-  <iframe src="https://www.tiktok.com/embed/v2/${videoId}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
-</body>
-</html>`;
-    }
-
     function getExternalAppUrl(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
-      if (appName === "minecraft") {
-        return rawQuery ? `https://www.minecraft.net/es-mx/search?q=${q}` : "https://www.minecraft.net/es-mx";
-      }
       if (appName === "youtube") {
         return rawQuery ? `https://m.youtube.com/results?search_query=${q}` : `https://m.youtube.com/watch?v=${YT_DEFAULT_VIDEO}`;
       }
@@ -863,11 +969,12 @@
     }
 
     function openAppInViewport(appName) {
+      enableGyroscope();
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
       const extUrl = getExternalAppUrl(appName);
 
-      if (appName === "playstore" || appName === "minecraft" || appName === "tiktok") {
+      if (appName === "playstore" || appName === "tiktok") {
         currentAppName = appName;
         openUrlDirectly(extUrl);
         return;
@@ -876,6 +983,9 @@
       currentAppName = appName;
       appBoxOpen = true;
       moveModeEnabled = false;
+      lookingDownForYt = false;
+      ytPaused = false;
+      ytMuted = false;
       resetDualEyeTransform();
 
       const labelMap = {
@@ -895,15 +1005,9 @@
           frame.src = googleEmbedUrl;
         });
       } else if (appName === "youtube") {
-        const leftYtUrl = rawQuery
-          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`
-          : `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
-        const rightYtUrl = rawQuery
-          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&mute=1&playsinline=1`
-          : `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
         appEmbeds.forEach((frame, idx) => {
           frame.removeAttribute("srcdoc");
-          frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
+          frame.src = buildYoutubeEmbedUrl(idx === 1);
         });
       }
 
@@ -914,6 +1018,7 @@
       appBoxOpen = false;
       currentAppName = "";
       moveModeEnabled = false;
+      lookingDownForYt = false;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
@@ -936,7 +1041,7 @@
 
       const h1 = landmarksList[0][8];
       const h2 = landmarksList[1][8];
-      if (!h1 || !h2 || !isIndexFingerExtended(landmarksList[0]) || !isIndexFingerExtended(landmarksList[1])) {
+      if (!h1 || !h2 || !isZoomFingerGesture(landmarksList[0]) || !isZoomFingerGesture(landmarksList[1])) {
         prevTwoHandDist = null;
         return;
       }
@@ -954,7 +1059,7 @@
 
     function triggerButtonAtPoint(screenX, screenY) {
       const now = performance.now();
-      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn, .app-list-btn, .btn-abrir-fuera");
+      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn, .app-list-btn, .btn-abrir-fuera, .yt-rem-btn");
       let hoveredEl = null;
 
       for (const el of interactiveEls) {
@@ -1024,11 +1129,13 @@
             ? mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft)
             : { screenX: hand[8].x * window.innerWidth, screenY: hand[8].y * window.innerHeight };
           dispatchRightClickAtPoint(rcPt.screenX, rcPt.screenY);
+          prevTwoHandDist = null;
+          lastHandIndexPos = null;
         }
       }
 
-      const extendedHands = landmarksList.filter((h) => isIndexFingerExtended(h));
-      indexTouchActive = extendedHands.length > 0;
+      const zoomHands = landmarksList.filter((h) => isZoomFingerGesture(h));
+      indexTouchActive = zoomHands.length > 0;
 
       if (!indexTouchActive) {
         lastHandIndexPos = null;
@@ -1036,9 +1143,9 @@
         return;
       }
 
-      updateTwoHandZoom(landmarksList);
+      updateTwoHandZoom(zoomHands);
 
-      for (const landmarks of extendedHands) {
+      for (const landmarks of zoomHands) {
         const indexTip = landmarks[8];
         if (!indexTip) continue;
 
@@ -1048,7 +1155,7 @@
 
         const hitBtn = triggerButtonAtPoint(fingerMapped.screenX, fingerMapped.screenY);
 
-        if (!hitBtn && moveModeEnabled && lastHandIndexPos && extendedHands.length === 1) {
+        if (!hitBtn && moveModeEnabled && lastHandIndexPos && zoomHands.length === 1) {
           const dx = fingerMapped.screenX - lastHandIndexPos.x;
           const dy = fingerMapped.screenY - lastHandIndexPos.y;
           if (Math.hypot(dx, dy) > 3 && Math.hypot(dx, dy) < 110) {
@@ -1069,9 +1176,9 @@
 
       for (const landmarks of landmarksList) {
         const rightClickPose = isPhotoRightClickGesture(landmarks);
-        const canTouch = isIndexFingerExtended(landmarks);
+        const canZoom = isZoomFingerGesture(landmarks);
 
-        ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
+        ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canZoom ? "#22c55e" : "#94a3b8");
         ctx.lineWidth = 2.2;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
           const p1 = landmarks[startIdx];
@@ -1091,7 +1198,7 @@
           const py = m.screenY - canvasRect.top;
           const radius = idx === 8 ? 8 : 4.5;
 
-          ctx.fillStyle = idx === 8 ? "#fde047" : (rightClickPose ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff"));
+          ctx.fillStyle = idx === 8 ? "#fde047" : (rightClickPose ? "#38bdf8" : (canZoom ? "#22c55e" : "#ffffff"));
           ctx.strokeStyle = "#09090b";
           ctx.lineWidth = 1.8;
           ctx.beginPath();
@@ -1103,7 +1210,7 @@
         const tip = landmarks[8];
         if (tip) {
           const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
-          ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff");
+          ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canZoom ? "#22c55e" : "#ffffff");
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 13, 0, Math.PI * 2);
@@ -1139,7 +1246,7 @@
           }
           const multiLandmarks = results.multiHandLandmarks || [];
           const rightClickCount = multiLandmarks.filter((h) => isPhotoRightClickGesture(h)).length;
-          const extendedCount = multiLandmarks.filter((h) => isIndexFingerExtended(h)).length;
+          const zoomCount = multiLandmarks.filter((h) => isZoomFingerGesture(h)).length;
           const zoomLabel = Math.abs(zoomScale - 1) > 0.03 ? ` | Z:${zoomScale.toFixed(2)}x` : "";
           const moveLabel = moveModeEnabled ? " | MOVER:ON" : "";
           const rcLabel = performance.now() < rightClickBadgeUntil ? " | CLIC DER OK" : "";
@@ -1147,8 +1254,8 @@
             setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${rcLabel}`);
           } else if (rightClickCount > 0) {
             setHandStatus(`CLIC DER SEÑA (${rightClickCount})${zoomLabel}${moveLabel}${rcLabel}`);
-          } else if (extendedCount > 0) {
-            setHandStatus(`DEDO ACTIVO (${extendedCount})${zoomLabel}${moveLabel}${rcLabel}`);
+          } else if (zoomCount > 0) {
+            setHandStatus(`ZOOM DEDO (${zoomCount})${zoomLabel}${moveLabel}${rcLabel}`);
           } else {
             setHandStatus(`MANOS: ACTIVA${zoomLabel}${moveLabel}${rcLabel}`);
           }
@@ -1216,6 +1323,7 @@
     }
 
     async function toggleCamera() {
+      enableGyroscope();
       if (cameraStream) {
         stopTrackingLoop();
         cameraStream.getTracks().forEach((t) => t.stop());
@@ -1359,6 +1467,7 @@
       resetVrView();
     }));
     btnsMover.forEach((b) => b.addEventListener("click", () => {
+      enableGyroscope();
       flashTouch(b);
       moveModeEnabled = !moveModeEnabled;
       syncModeButtons();
@@ -1376,10 +1485,6 @@
       flashTouch(b);
       keyboardEnabled = !keyboardEnabled;
       syncModeButtons();
-    }));
-    btnsMinecraft.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openAppInViewport("minecraft");
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
@@ -1402,6 +1507,27 @@
       openAppOutside();
     }));
     btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      closeAppFrame();
+    }));
+
+    btnsYtPlayPause.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      ytPaused = !ytPaused;
+      sendYoutubeCommand(ytPaused ? "pauseVideo" : "playVideo");
+    }));
+    btnsYtMute.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      ytMuted = !ytMuted;
+      sendYoutubeCommand(ytMuted ? "mute" : "unMute");
+    }));
+    btnsYtReload.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      appEmbeds.forEach((frame, idx) => {
+        frame.src = buildYoutubeEmbedUrl(idx === 1 || ytMuted);
+      });
+    }));
+    btnsYtExit.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       closeAppFrame();
     }));
