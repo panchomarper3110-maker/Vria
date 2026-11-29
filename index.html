@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Puntero 1/4 Regla 30 cm</title>
+  <title>Vria VR - Sin Línea Blanca</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -530,9 +530,6 @@
 
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
     const TT_DEFAULT_ID = "7234000000000000001";
-    // 1/4 de una regla de 30 cm = 7.5 cm -> en CSS px (96 px/in, 2.54 cm/in)
-    const RULER_30CM_1_4_CM = (30 * 1) / 4;
-    const RULER_30CM_1_4_PX = (RULER_30CM_1_4_CM / 2.54) * 96;
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -924,41 +921,6 @@
       };
     }
 
-    function getWhitePointerLineGeometry(landmarks, viewportEl, videoEl) {
-      const mcp = landmarks[5] || landmarks[6];
-      const tip = landmarks[8];
-      if (!mcp || !tip || !viewportEl) return null;
-
-      const startMapped = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
-      const baseMapped = mapNormalizedPointToViewport(mcp, viewportEl, videoEl);
-
-      let dx = startMapped.screenX - baseMapped.screenX;
-      let dy = startMapped.screenY - baseMapped.screenY;
-      let mag = Math.hypot(dx, dy);
-      if (mag < 0.001) {
-        dx = 0;
-        dy = -1;
-        mag = 1;
-      }
-      const ux = dx / mag;
-      const uy = dy / mag;
-
-      const vpRect = viewportEl.getBoundingClientRect();
-      const maxEyeLen = Math.min(vpRect.width, vpRect.height) * 0.55;
-      const lineLength = Math.max(18, Math.min(RULER_30CM_1_4_PX, maxEyeLen));
-
-      const tipScreenX = startMapped.screenX + ux * lineLength;
-      const tipScreenY = startMapped.screenY + uy * lineLength;
-
-      return {
-        startScreenX: startMapped.screenX,
-        startScreenY: startMapped.screenY,
-        tipScreenX,
-        tipScreenY,
-        lineLength
-      };
-    }
-
     function checkHandTouch(landmarksList) {
       if (!handDetectionEnabled || !landmarksList || !landmarksList.length) {
         indexTouchActive = false;
@@ -971,10 +933,7 @@
       const hand = landmarksList[0];
       const handClosed = isHandClosed(hand);
       const handOpen = isHandOpen(hand);
-      const lineGeom = getWhitePointerLineGeometry(hand, primaryVp, videoLeft);
-      const pointerPoint = lineGeom
-        ? { screenX: lineGeom.tipScreenX, screenY: lineGeom.tipScreenY }
-        : mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft);
+      const pointerPoint = mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft);
 
       if (handClosed) {
         if (sawClosedHand && sawOpenedAfterClose) {
@@ -1008,10 +967,7 @@
           ? mapNormalizedPointToViewport(indexTip, primaryVp, videoLeft)
           : { screenX: indexTip.x * window.innerWidth, screenY: indexTip.y * window.innerHeight };
 
-        const geom = getWhitePointerLineGeometry(landmarks, primaryVp, videoLeft);
-        const hitBtn =
-          triggerButtonAtPoint(fingerMapped.screenX, fingerMapped.screenY) ||
-          (geom ? triggerButtonAtPoint(geom.tipScreenX, geom.tipScreenY) : false);
+        const hitBtn = triggerButtonAtPoint(fingerMapped.screenX, fingerMapped.screenY);
 
         if (!hitBtn && moveModeEnabled && lastHandIndexPos && extendedHands.length === 1) {
           const dx = fingerMapped.screenX - lastHandIndexPos.x;
@@ -1076,31 +1032,6 @@
           ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 14, 0, Math.PI * 2);
           ctx.stroke();
         }
-
-        const geom = getWhitePointerLineGeometry(landmarks, viewportEl, videoEl);
-        if (geom) {
-          const x1 = geom.startScreenX - canvasRect.left;
-          const y1 = geom.startScreenY - canvasRect.top;
-          const x2 = geom.tipScreenX - canvasRect.left;
-          const y2 = geom.tipScreenY - canvasRect.top;
-
-          ctx.save();
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 3.5;
-          ctx.lineCap = "round";
-          ctx.shadowColor = "rgba(255, 255, 255, 0.9)";
-          ctx.shadowBlur = 8;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(x2, y2, 6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
       }
     }
 
@@ -1137,7 +1068,7 @@
           if (!multiLandmarks.length) {
             setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (extendedCount > 0) {
-            setHandStatus(`DEDO + 7.5CM (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
+            setHandStatus(`DEDO ACTIVO (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (sawClosedHand && sawOpenedAfterClose) {
             setHandStatus(`CIERRA = CLIC IZQ${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (sawClosedHand) {
