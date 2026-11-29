@@ -75,7 +75,7 @@
       pointer-events: none;
     }
 
-    .vr-btn, .key-btn {
+    .vr-btn {
       position: relative;
       overflow: hidden;
       pointer-events: auto;
@@ -111,51 +111,51 @@
 
     .btn-camara {
       position: absolute;
-      top: 8px;
-      left: 8px;
-      width: 56px;
-      height: 34px;
-      font-size: 8px;
+      top: 10px;
+      left: 10px;
+      width: 62px;
+      height: 38px;
+      font-size: 9px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.6);
     }
 
     .btn-reiniciar {
       position: absolute;
-      top: 8px;
-      left: 68px;
-      width: 62px;
-      height: 34px;
-      font-size: 8px;
+      top: 10px;
+      left: 76px;
+      width: 68px;
+      height: 38px;
+      font-size: 9px;
     }
 
     .btn-manos {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 56px;
-      height: 34px;
-      font-size: 8px;
+      top: 10px;
+      right: 10px;
+      width: 62px;
+      height: 38px;
+      font-size: 9px;
     }
 
     .btn-youtube {
       position: absolute;
-      bottom: 8px;
-      left: 8px;
-      width: 54px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 10px;
+      left: 10px;
+      width: 60px;
+      height: 38px;
+      font-size: 9px;
       background: #d9232e;
       border-color: rgba(255, 130, 138, 0.55);
     }
 
     .btn-google {
       position: absolute;
-      bottom: 8px;
-      left: 66px;
-      width: 52px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 10px;
+      left: 74px;
+      width: 56px;
+      height: 38px;
+      font-size: 9px;
       background: #f3f4f6;
       color: #111827;
       border-color: rgba(255, 255, 255, 0.8);
@@ -163,11 +163,11 @@
 
     .btn-tiktok {
       position: absolute;
-      bottom: 8px;
-      left: 122px;
-      width: 52px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 10px;
+      left: 134px;
+      width: 56px;
+      height: 38px;
+      font-size: 9px;
       background: #111318;
       color: #fff;
       border-color: rgba(37, 244, 238, 0.75);
@@ -175,11 +175,11 @@
 
     .btn-teclado {
       position: absolute;
-      bottom: 8px;
-      right: 8px;
-      width: 56px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 10px;
+      right: 10px;
+      width: 62px;
+      height: 38px;
+      font-size: 9px;
     }
 
     .active-mode {
@@ -188,62 +188,33 @@
       border-color: rgba(134, 239, 172, 0.85) !important;
     }
 
-    .eye-keyboard {
+    .typed-bar {
       position: absolute;
       left: 50%;
-      bottom: 66px;
+      top: 56px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
-      flex-direction: column;
-      gap: 2px;
-      padding: 4px 5px;
+      align-items: center;
+      justify-content: center;
+      width: 82%;
+      max-width: 240px;
+      min-height: 28px;
+      padding: 4px 10px;
       border-radius: 22px;
-      background: rgba(12, 12, 16, 0.9);
+      background: rgba(12, 12, 16, 0.88);
       border: 1.5px solid rgba(255, 255, 255, 0.22);
-      pointer-events: auto;
-      width: 92%;
-      max-width: 280px;
-    }
-
-    .eye-keyboard.visible {
-      display: flex;
-    }
-
-    .typed-preview {
-      min-height: 16px;
-      padding: 1px 6px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.09);
-      font-size: 8px;
+      font-size: 11px;
       color: #e5e7eb;
       text-align: center;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
+      pointer-events: none;
     }
 
-    .key-row {
+    .typed-bar.visible {
       display: flex;
-      gap: 2px;
-      justify-content: center;
-    }
-
-    .key-btn {
-      width: 20px;
-      height: 20px;
-      font-size: 8px;
-      border-radius: 14px;
-    }
-
-    .key-wide {
-      width: 40px;
-      font-size: 7px;
-    }
-
-    .key-space {
-      width: 58px;
-      font-size: 7px;
     }
 
     .dwell-reticle {
@@ -292,10 +263,7 @@
         <button class="vr-btn btn-tiktok js-tiktok" data-action="tiktok" type="button"><span class="btn-label">TIKTOK</span></button>
         <button class="vr-btn btn-teclado js-teclado active-mode" data-action="keyboard" type="button"><span class="btn-label">TECLADO</span></button>
       </div>
-      <div class="eye-keyboard visible js-keyboard">
-        <div class="typed-preview js-preview"></div>
-        <div class="js-keys"></div>
-      </div>
+      <div class="typed-bar visible js-preview">VRIA VR</div>
     </div>
 
     <div class="eye-panel" data-eye="right">
@@ -310,10 +278,7 @@
         <button class="vr-btn btn-tiktok js-tiktok" data-action="tiktok" type="button"><span class="btn-label">TIKTOK</span></button>
         <button class="vr-btn btn-teclado js-teclado active-mode" data-action="keyboard" type="button"><span class="btn-label">TECLADO</span></button>
       </div>
-      <div class="eye-keyboard visible js-keyboard">
-        <div class="typed-preview js-preview"></div>
-        <div class="js-keys"></div>
-      </div>
+      <div class="typed-bar visible js-preview">VRIA VR</div>
     </div>
   </div>
 
@@ -325,7 +290,6 @@
     let cameraStream = null;
     let trackingFrameId = null;
     let handsModel = null;
-    let typedText = "";
 
     let activeDwellEl = null;
     let dwellStartTime = 0;
@@ -343,15 +307,7 @@
     const btnsCamara = document.querySelectorAll(".js-camara");
     const btnsManos = document.querySelectorAll(".js-manos");
     const btnsTeclado = document.querySelectorAll(".js-teclado");
-    const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
-    const keysContainers = document.querySelectorAll(".js-keys");
-
-    const ROWS = [
-      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
-      ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
-      ["Z", "X", "C", "V", "B", "N", "M", "BORRAR"]
-    ];
 
     const HAND_CONNECTIONS = [
       [0, 1], [1, 2], [2, 3], [3, 4],
@@ -362,17 +318,11 @@
       [0, 17]
     ];
 
-    function syncPreviews() {
-      previews.forEach((p) => {
-        p.textContent = typedText;
-      });
-    }
-
     function syncModeButtons() {
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
-      keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
+      previews.forEach((p) => p.classList.toggle("visible", keyboardEnabled));
     }
 
     function syncCanvasSize() {
@@ -389,20 +339,6 @@
 
     function openAppHere(url) {
       window.location.assign(url);
-    }
-
-    function getAppUrl(appName) {
-      const q = encodeURIComponent(typedText.trim());
-      if (appName === "youtube") {
-        return q ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com";
-      }
-      if (appName === "google") {
-        return q ? `https://www.google.com/search?q=${q}` : "https://www.google.com";
-      }
-      if (appName === "tiktok") {
-        return q ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com";
-      }
-      return "https://www.google.com";
     }
 
     function drawHandLandmarks(ctx, canvas, landmarksList) {
@@ -463,7 +399,7 @@
         try {
           await handsModel.send({ image: videoLeft });
         } catch (e) {
-          // Continúa el bucle ante cuadros no listos
+          // Mantiene el ciclo activo si algún cuadro tarda
         }
       } else {
         clearHandCanvas();
@@ -505,8 +441,6 @@
 
     function resetVrView() {
       vrStage.classList.toggle("flipped");
-      typedText = "";
-      syncPreviews();
       clearHandCanvas();
     }
 
@@ -523,18 +457,12 @@
       } else if (action === "keyboard") {
         keyboardEnabled = !keyboardEnabled;
         syncModeButtons();
-      } else if (action === "youtube" || action === "google" || action === "tiktok") {
-        openAppHere(getAppUrl(action));
-      } else if (action === "key") {
-        const keyVal = el.dataset.key;
-        if (keyVal === "BORRAR") {
-          typedText = typedText.slice(0, -1);
-        } else if (keyVal === "ESPACIO") {
-          typedText += " ";
-        } else {
-          typedText += keyVal;
-        }
-        syncPreviews();
+      } else if (action === "youtube") {
+        openAppHere("https://m.youtube.com");
+      } else if (action === "google") {
+        openAppHere("https://www.google.com");
+      } else if (action === "tiktok") {
+        openAppHere("https://www.tiktok.com");
       }
     }
 
@@ -629,56 +557,11 @@
       });
     }
 
-    function buildKeyboards() {
-      keysContainers.forEach((container) => {
-        container.innerHTML = "";
-        ROWS.forEach((row) => {
-          const rowEl = document.createElement("div");
-          rowEl.className = "key-row";
-          row.forEach((label) => {
-            const key = document.createElement("button");
-            key.type = "button";
-            key.className = "key-btn" + (label === "BORRAR" ? " key-wide" : "");
-            key.dataset.action = "key";
-            key.dataset.key = label;
-
-            const span = document.createElement("span");
-            span.className = "btn-label";
-            span.textContent = label;
-            key.appendChild(span);
-
-            bindDwellTarget(key);
-            rowEl.appendChild(key);
-          });
-          container.appendChild(rowEl);
-        });
-
-        const spaceRow = document.createElement("div");
-        spaceRow.className = "key-row";
-        const spaceBtn = document.createElement("button");
-        spaceBtn.type = "button";
-        spaceBtn.className = "key-btn key-space";
-        spaceBtn.dataset.action = "key";
-        spaceBtn.dataset.key = "ESPACIO";
-
-        const spaceSpan = document.createElement("span");
-        spaceSpan.className = "btn-label";
-        spaceSpan.textContent = "ESPACIO";
-        spaceBtn.appendChild(spaceSpan);
-
-        bindDwellTarget(spaceBtn);
-        spaceRow.appendChild(spaceBtn);
-        container.appendChild(spaceRow);
-      });
-    }
-
     document.querySelectorAll(".vr-btn").forEach(bindDwellTarget);
     window.addEventListener("resize", syncCanvasSize);
     window.addEventListener("pointercancel", cancelDwell);
 
-    buildKeyboards();
     syncCanvasSize();
-    syncPreviews();
     syncModeButtons();
   </script>
 </body>
