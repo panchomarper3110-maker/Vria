@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Cuadrado Circular</title>
+  <title>Vria VR - Borde Lente VR</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -49,7 +49,7 @@
       border-right: none;
     }
 
-    video, canvas, .app-embed, .app-fallback, .sqircle-stage {
+    video, canvas, .app-embed, .app-fallback, .vr-lens-mask {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -102,44 +102,14 @@
       max-width: 220px;
     }
 
-    .sqircle-stage {
-      z-index: 14;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.72), rgba(2, 6, 23, 0.92));
-      pointer-events: auto;
-    }
-
-    .sqircle-stage.visible {
-      display: flex;
-    }
-
-    .sqircle-figure {
-      width: 74px;
-      height: 74px;
-      background: linear-gradient(135deg, #22c55e, #2563eb);
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 0 22px rgba(34, 197, 94, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 8px;
-      font-weight: 800;
-      color: #fff;
-      text-align: center;
-      padding: 4px;
-      transition: border-radius 0.12s ease, transform 0.12s ease;
-    }
-
-    .sqircle-controls {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: 220px;
+    /* Borde de lente VR (cuadrado circular) */
+    .vr-lens-mask {
+      z-index: 15;
+      pointer-events: none;
+      border-radius: 34%;
+      box-shadow:
+        inset 0 0 28px 14px rgba(0, 0, 0, 0.88),
+        0 0 0 28px #000;
     }
 
     .sync-touch-layer {
@@ -173,8 +143,8 @@
       position: relative;
       overflow: hidden;
       pointer-events: auto;
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-      border-radius: 22px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 30%;
       background: rgba(24, 24, 28, 0.9);
       color: #fff;
       font-weight: 700;
@@ -200,9 +170,9 @@
       position: absolute;
       top: 6px;
       left: 6px;
-      width: 50px;
+      width: 52px;
       height: 28px;
-      font-size: 7.2px;
+      font-size: 7.5px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.65);
     }
@@ -210,39 +180,28 @@
     .btn-reiniciar {
       position: absolute;
       top: 6px;
-      left: 59px;
-      width: 54px;
+      left: 62px;
+      width: 58px;
       height: 28px;
-      font-size: 7.2px;
+      font-size: 7.5px;
     }
 
     .btn-teclado {
       position: absolute;
       top: 6px;
-      left: 116px;
-      width: 50px;
+      left: 124px;
+      width: 54px;
       height: 28px;
-      font-size: 7.2px;
-    }
-
-    .btn-cuad-circ {
-      position: absolute;
-      top: 6px;
-      left: 169px;
-      width: 62px;
-      height: 28px;
-      font-size: 6.5px;
-      background: #7c3aed;
-      border-color: rgba(196, 181, 253, 0.75);
+      font-size: 7.5px;
     }
 
     .btn-manos {
       position: absolute;
       top: 6px;
       right: 6px;
-      width: 50px;
+      width: 52px;
       height: 28px;
-      font-size: 7.2px;
+      font-size: 7.5px;
     }
 
     .btn-youtube {
@@ -296,12 +255,6 @@
       display: inline-flex;
     }
 
-    .btn-abrir-directo, .mini-btn {
-      padding: 4px 8px;
-      height: 22px;
-      font-size: 7px;
-    }
-
     .btn-abrir-directo {
       padding: 6px 12px;
       height: 28px;
@@ -326,7 +279,7 @@
       flex-direction: column;
       gap: 2px;
       padding: 4px 5px;
-      border-radius: 22px;
+      border-radius: 26px;
       background: rgba(12, 12, 16, 0.92);
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       pointer-events: auto;
@@ -344,7 +297,7 @@
       right: 6px;
       z-index: 22;
       padding: 2px 7px;
-      border-radius: 14px;
+      border-radius: 10px;
       background: rgba(0, 0, 0, 0.75);
       border: 1px solid rgba(255, 255, 255, 0.22);
       font-size: 7.5px;
@@ -355,7 +308,7 @@
     .typed-preview {
       min-height: 15px;
       padding: 1px 6px;
-      border-radius: 14px;
+      border-radius: 10px;
       background: rgba(255, 255, 255, 0.1);
       font-size: 8.5px;
       color: #fff;
@@ -375,7 +328,7 @@
       width: 19px;
       height: 18px;
       font-size: 7.5px;
-      border-radius: 14px;
+      border-radius: 32%;
     }
 
     .key-wide {
@@ -399,22 +352,13 @@
         <div class="fallback-sub js-fallback-sub">Este sitio puede bloquear su carga interna.</div>
         <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
       </div>
-      <div class="sqircle-stage js-sqircle-stage">
-        <div class="sqircle-figure js-sqircle-figure">CUADRADO CIRCULAR</div>
-        <div class="sqircle-controls">
-          <button class="vr-btn mini-btn js-morph-toggle" type="button">AUTO MORPH</button>
-          <button class="vr-btn mini-btn js-shape-cuad" type="button">CUADRADO</button>
-          <button class="vr-btn mini-btn js-shape-circ" type="button">CÍRCULO</button>
-          <button class="vr-btn mini-btn js-shape-hibrido" type="button">HÍBRIDO</button>
-        </div>
-      </div>
+      <div class="vr-lens-mask"></div>
       <div class="sync-touch-layer js-sync-layer"></div>
       <canvas id="canvasLeft"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
-        <button class="vr-btn btn-cuad-circ js-cuad-circ" type="button">CUAD-CIRC</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
@@ -436,22 +380,13 @@
         <div class="fallback-sub js-fallback-sub">Este sitio puede bloquear su carga interna.</div>
         <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
       </div>
-      <div class="sqircle-stage js-sqircle-stage">
-        <div class="sqircle-figure js-sqircle-figure">CUADRADO CIRCULAR</div>
-        <div class="sqircle-controls">
-          <button class="vr-btn mini-btn js-morph-toggle" type="button">AUTO MORPH</button>
-          <button class="vr-btn mini-btn js-shape-cuad" type="button">CUADRADO</button>
-          <button class="vr-btn mini-btn js-shape-circ" type="button">CÍRCULO</button>
-          <button class="vr-btn mini-btn js-shape-hibrido" type="button">HÍBRIDO</button>
-        </div>
-      </div>
+      <div class="vr-lens-mask"></div>
       <div class="sync-touch-layer js-sync-layer"></div>
       <canvas id="canvasRight"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
-        <button class="vr-btn btn-cuad-circ js-cuad-circ" type="button">CUAD-CIRC</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
@@ -469,10 +404,6 @@
   <script>
     let handDetectionEnabled = true;
     let keyboardEnabled = true;
-    let sqircleActive = false;
-    let autoMorphEnabled = true;
-    let morphPhase = 0;
-    let morphTimerId = null;
     let cameraStream = null;
     let trackingTimerId = null;
     let handsModel = null;
@@ -504,18 +435,11 @@
     const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
     const btnsManos = document.querySelectorAll(".js-manos");
     const btnsTeclado = document.querySelectorAll(".js-teclado");
-    const btnsCuadCirc = document.querySelectorAll(".js-cuad-circ");
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
     const btnsAbrirDirecto = document.querySelectorAll(".js-abrir-directo");
-    const btnsMorphToggle = document.querySelectorAll(".js-morph-toggle");
-    const btnsShapeCuad = document.querySelectorAll(".js-shape-cuad");
-    const btnsShapeCirc = document.querySelectorAll(".js-shape-circ");
-    const btnsShapeHibrido = document.querySelectorAll(".js-shape-hibrido");
-    const sqircleStages = document.querySelectorAll(".js-sqircle-stage");
-    const sqircleFigures = document.querySelectorAll(".js-sqircle-figure");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
     const appFallbacks = document.querySelectorAll(".js-app-fallback");
     const fallbackTitles = document.querySelectorAll(".js-fallback-title");
@@ -540,41 +464,9 @@
       [0, 17]
     ];
 
-    function renderSqircleShape(radiusPercent, rotDeg, labelText) {
-      const clamped = Math.max(0, Math.min(50, radiusPercent));
-      sqircleFigures.forEach((fig) => {
-        fig.style.borderRadius = `${clamped}%`;
-        fig.style.transform = `translate(${panX * 0.35}px, ${panY * 0.35}px) rotate(${rotDeg}deg)`;
-        if (labelText) fig.textContent = labelText;
-      });
-    }
-
-    function stopMorphLoop() {
-      if (morphTimerId) {
-        clearInterval(morphTimerId);
-        morphTimerId = null;
-      }
-    }
-
-    function startMorphLoop() {
-      stopMorphLoop();
-      if (!sqircleActive || !autoMorphEnabled) return;
-      morphTimerId = setInterval(() => {
-        morphPhase += 0.08;
-        const wave = (Math.sin(morphPhase) + 1) * 0.5;
-        const radius = 8 + wave * 42;
-        const rot = Math.sin(morphPhase * 0.5) * 28;
-        const label = wave < 0.25 ? "CUADRADO" : wave > 0.75 ? "CÍRCULO" : "CUADRADO CIRCULAR";
-        renderSqircleShape(radius, rot, label);
-      }, 60);
-    }
-
     function applyDualEyeTransform() {
       appEmbeds.forEach((frame) => {
         frame.style.transform = `translate(${panX}px, ${panY}px)`;
-      });
-      sqircleFigures.forEach((fig) => {
-        fig.style.transform = `translate(${panX * 0.35}px, ${panY * 0.35}px)`;
       });
     }
 
@@ -599,15 +491,12 @@
     function syncModeButtons() {
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
-      btnsCuadCirc.forEach((b) => b.classList.toggle("active-mode", sqircleActive));
-      btnsMorphToggle.forEach((b) => b.classList.toggle("active-mode", autoMorphEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-      sqircleStages.forEach((st) => st.classList.toggle("visible", sqircleActive));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", embeddedAppActive && !sqircleActive));
-      appFallbacks.forEach((fb) => fb.classList.toggle("visible", fallbackVisible && !sqircleActive));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", (embeddedAppActive || sqircleActive) && !keyboardEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", embeddedAppActive || sqircleActive));
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", embeddedAppActive));
+      appFallbacks.forEach((fb) => fb.classList.toggle("visible", fallbackVisible));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", embeddedAppActive && !keyboardEnabled));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", embeddedAppActive));
 
       if (!handDetectionEnabled) {
         setHandStatus("MANOS: OFF");
@@ -630,23 +519,7 @@
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
     }
 
-    function toggleSqircleMode() {
-      sqircleActive = !sqircleActive;
-      if (sqircleActive) {
-        embeddedAppActive = false;
-        fallbackVisible = false;
-        resetDualEyeTransform();
-        renderSqircleShape(26, 0, "CUADRADO CIRCULAR");
-        startMorphLoop();
-      } else {
-        stopMorphLoop();
-      }
-      syncModeButtons();
-    }
-
     function openAppDualVR(appName) {
-      sqircleActive = false;
-      stopMorphLoop();
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery || "tendencias");
       resetDualEyeTransform();
@@ -699,8 +572,6 @@
     function closeAppFrame() {
       embeddedAppActive = false;
       fallbackVisible = false;
-      sqircleActive = false;
-      stopMorphLoop();
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.src = "about:blank";
@@ -730,7 +601,7 @@
         const screenX = indexTip.x * window.innerWidth;
         const screenY = indexTip.y * window.innerHeight;
 
-        if ((embeddedAppActive || sqircleActive) && lastHandIndexPos) {
+        if (embeddedAppActive && lastHandIndexPos) {
           const dx = (indexTip.x - lastHandIndexPos.x) * window.innerWidth;
           const dy = (indexTip.y - lastHandIndexPos.y) * window.innerHeight;
           if (Math.hypot(dx, dy) > 4 && Math.hypot(dx, dy) < 90) {
@@ -1007,38 +878,6 @@
     btnsReiniciar.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       resetVrView();
-    }));
-    btnsCuadCirc.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      toggleSqircleMode();
-    }));
-    btnsMorphToggle.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      autoMorphEnabled = !autoMorphEnabled;
-      if (autoMorphEnabled) startMorphLoop();
-      else stopMorphLoop();
-      syncModeButtons();
-    }));
-    btnsShapeCuad.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      autoMorphEnabled = false;
-      stopMorphLoop();
-      renderSqircleShape(4, 0, "CUADRADO");
-      syncModeButtons();
-    }));
-    btnsShapeCirc.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      autoMorphEnabled = false;
-      stopMorphLoop();
-      renderSqircleShape(50, 0, "CÍRCULO");
-      syncModeButtons();
-    }));
-    btnsShapeHibrido.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      autoMorphEnabled = false;
-      stopMorphLoop();
-      renderSqircleShape(26, 15, "CUADRADO CIRCULAR");
-      syncModeButtons();
     }));
     btnsManos.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
