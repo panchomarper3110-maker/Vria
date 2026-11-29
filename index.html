@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Un Solo Reproductor Sincronizado</title>
+  <title>Vria VR - Reproductor Sincronizado Sin Trabas</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -53,7 +53,7 @@
       -webkit-clip-path: inset(0 round 36% / 32%);
     }
 
-    video {
+    video.cam-feed {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -74,23 +74,30 @@
       pointer-events: none;
     }
 
-    .app-embed, .sync-touch-layer {
+    .app-embed, .media-eye-view, .sync-touch-layer {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
     }
 
-    .app-embed {
+    .app-embed, .media-eye-view {
       z-index: 10;
       border: none;
       background: #09090b;
       display: none;
     }
 
-    .app-embed.visible {
+    .app-embed.visible, .media-eye-view.visible {
       display: block;
       pointer-events: auto;
+    }
+
+    .media-eye-view video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
     }
 
     .sync-touch-layer {
@@ -339,8 +346,11 @@
   <div id="vrStage" class="vr-stage">
     <div class="eye-panel" data-eye="left">
       <div class="eye-viewport js-viewport">
-        <video id="videoLeft" autoplay playsinline muted></video>
+        <video id="videoLeft" class="cam-feed" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
+          <div class="media-eye-view js-media-view">
+            <video id="masterVideo" controls autoplay playsinline loop crossorigin="anonymous"></video>
+          </div>
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
         </div>
@@ -349,7 +359,7 @@
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
-        <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
+        <button class="vr-btn btn-teclado js-teclado" type="button">TECLADO</button>
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
@@ -379,7 +389,7 @@
         </div>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
-      <div class="eye-keyboard visible js-keyboard">
+      <div class="eye-keyboard js-keyboard">
         <div class="typed-preview js-preview"></div>
         <div class="js-keys"></div>
       </div>
@@ -388,8 +398,11 @@
 
     <div class="eye-panel" data-eye="right">
       <div class="eye-viewport js-viewport">
-        <video id="videoRight" autoplay playsinline muted></video>
+        <video id="videoRight" class="cam-feed" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
+          <div class="media-eye-view js-media-view">
+            <canvas id="mirrorRightCanvas"></canvas>
+          </div>
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
         </div>
@@ -398,7 +411,7 @@
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
-        <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
+        <button class="vr-btn btn-teclado js-teclado" type="button">TECLADO</button>
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
@@ -428,7 +441,7 @@
         </div>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
-      <div class="eye-keyboard visible js-keyboard">
+      <div class="eye-keyboard js-keyboard">
         <div class="typed-preview js-preview"></div>
         <div class="js-keys"></div>
       </div>
@@ -439,7 +452,7 @@
   <script>
     let handDetectionEnabled = true;
     let indexTouchActive = false;
-    let keyboardEnabled = true;
+    let keyboardEnabled = false;
     let moveModeEnabled = false;
     let cameraStream = null;
     let trackingTimerId = null;
@@ -447,7 +460,8 @@
     let handsReady = false;
     let isSendingFrame = false;
     let typedText = "";
-    let appBoxOpen = false;
+    let activeApp = null;
+    let mirrorRafId = null;
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -462,12 +476,15 @@
     let dragStartY = 0;
     let lastHandIndexPos = null;
 
-    const YT_SYNC_VIDEO = "dQw4w9WgXcQ";
+    const SAMPLE_VIDEO_URL = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
     const TT_DEFAULT_ID = "7234000000000000001";
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
     const videoRight = document.getElementById("videoRight");
+    const masterVideo = document.getElementById("masterVideo");
+    const mirrorRightCanvas = document.getElementById("mirrorRightCanvas");
+    const mirrorRightCtx = mirrorRightCanvas.getContext("2d");
     const canvasLeft = document.getElementById("canvasLeft");
     const canvasRight = document.getElementById("canvasRight");
     const ctxLeft = canvasLeft.getContext("2d");
@@ -484,6 +501,7 @@
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
+    const mediaViews = document.querySelectorAll(".js-media-view");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
     const syncLayers = document.querySelectorAll(".js-sync-layer");
     const keyboards = document.querySelectorAll(".js-keyboard");
@@ -504,6 +522,40 @@
       [13, 17], [17, 18], [18, 19], [19, 20],
       [0, 17]
     ];
+
+    function stopMirrorLoop() {
+      if (mirrorRafId) {
+        cancelAnimationFrame(mirrorRafId);
+        mirrorRafId = null;
+      }
+    }
+
+    function startMirrorLoop() {
+      stopMirrorLoop();
+      const renderFrame = () => {
+        if (activeApp !== "youtube") return;
+        const w = mirrorRightCanvas.clientWidth || 320;
+        const h = mirrorRightCanvas.clientHeight || 200;
+        if (mirrorRightCanvas.width !== w || mirrorRightCanvas.height !== h) {
+          mirrorRightCanvas.width = w;
+          mirrorRightCanvas.height = h;
+        }
+        mirrorRightCtx.fillStyle = "#000";
+        mirrorRightCtx.fillRect(0, 0, w, h);
+        if (masterVideo.readyState >= 2 && masterVideo.videoWidth > 0 && masterVideo.videoHeight > 0) {
+          const scale = Math.min(w / masterVideo.videoWidth, h / masterVideo.videoHeight);
+          const dw = masterVideo.videoWidth * scale;
+          const dh = masterVideo.videoHeight * scale;
+          const dx = (w - dw) / 2;
+          const dy = (h - dh) / 2;
+          try {
+            mirrorRightCtx.drawImage(masterVideo, dx, dy, dw, dh);
+          } catch (e) {}
+        }
+        mirrorRafId = requestAnimationFrame(renderFrame);
+      };
+      mirrorRafId = requestAnimationFrame(renderFrame);
+    }
 
     function applyDualEyeTransform() {
       zoomableLayers.forEach((layer) => {
@@ -532,14 +584,17 @@
     }
 
     function syncModeButtons() {
+      const appOpen = Boolean(activeApp);
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
+
+      mediaViews.forEach((v) => v.classList.toggle("visible", activeApp === "youtube"));
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", activeApp === "google" || activeApp === "tiktok"));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", appOpen && moveModeEnabled));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appOpen));
 
       if (!moveModeEnabled) {
         isDraggingSync = false;
@@ -625,49 +680,57 @@
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
-      appBoxOpen = true;
+      activeApp = appName;
       moveModeEnabled = false;
       resetDualEyeTransform();
 
-      if (appName === "google") {
-        const googleEmbedUrl = rawQuery
-          ? `https://www.google.com/search?igu=1&q=${q}`
-          : "https://www.google.com/webhp?igu=1";
+      if (appName === "youtube") {
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = "about:blank";
-          setTimeout(() => {
-            frame.src = googleEmbedUrl;
-          }, 35);
         });
-      } else if (appName === "youtube") {
-        // Mismo video en ambos ojos, con un solo canal de audio principal y el otro silenciado
-        const leftYtUrl = `https://www.youtube.com/embed/${YT_SYNC_VIDEO}?autoplay=1&playsinline=1&loop=1&playlist=${YT_SYNC_VIDEO}`;
-        const rightYtUrl = `https://www.youtube.com/embed/${YT_SYNC_VIDEO}?autoplay=1&playsinline=1&mute=1&loop=1&playlist=${YT_SYNC_VIDEO}`;
-        appEmbeds.forEach((frame, idx) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-          setTimeout(() => {
-            frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
-          }, 35);
-        });
-      } else if (appName === "tiktok") {
-        const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
-        appEmbeds.forEach((frame) => {
-          frame.src = "about:blank";
-          frame.srcdoc = "";
-          setTimeout(() => {
-            frame.srcdoc = ttDoc;
-          }, 35);
-        });
+        masterVideo.src = SAMPLE_VIDEO_URL;
+        masterVideo.play().catch(() => {});
+        startMirrorLoop();
+      } else {
+        stopMirrorLoop();
+        masterVideo.pause();
+        masterVideo.removeAttribute("src");
+        masterVideo.load();
+
+        if (appName === "google") {
+          const googleEmbedUrl = rawQuery
+            ? `https://www.google.com/search?igu=1&q=${q}`
+            : "https://www.google.com/webhp?igu=1";
+          appEmbeds.forEach((frame) => {
+            frame.removeAttribute("srcdoc");
+            frame.src = "about:blank";
+            setTimeout(() => {
+              frame.src = googleEmbedUrl;
+            }, 35);
+          });
+        } else if (appName === "tiktok") {
+          const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
+          appEmbeds.forEach((frame) => {
+            frame.src = "about:blank";
+            frame.srcdoc = "";
+            setTimeout(() => {
+              frame.srcdoc = ttDoc;
+            }, 35);
+          });
+        }
       }
 
       syncModeButtons();
     }
 
     function closeAppFrame() {
-      appBoxOpen = false;
+      activeApp = null;
       moveModeEnabled = false;
+      stopMirrorLoop();
+      masterVideo.pause();
+      masterVideo.removeAttribute("src");
+      masterVideo.load();
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
