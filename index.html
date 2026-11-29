@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Roblox en Ambos Ojos</title>
+  <title>Vria VR - Puntero 1/4 Regla 30 cm</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -92,6 +92,40 @@
       pointer-events: auto;
     }
 
+    .app-fallback-banner {
+      position: absolute;
+      left: 50%;
+      top: 44px;
+      transform: translateX(-50%);
+      z-index: 24;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 6.5px;
+      color: #fde68a;
+      pointer-events: auto;
+      max-width: 86%;
+    }
+
+    .app-fallback-banner.visible {
+      display: inline-flex;
+    }
+
+    .btn-abrir-fuera {
+      padding: 2px 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(134, 239, 172, 0.8);
+      background: #15803d;
+      color: #fff;
+      font-size: 6.2px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .sync-touch-layer {
       z-index: 12;
       display: none;
@@ -138,8 +172,8 @@
       transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .vr-btn:active, .key-btn:active, .app-list-btn:active,
-    .vr-btn.hand-touch, .key-btn.hand-touch, .app-list-btn.hand-touch {
+    .vr-btn:active, .key-btn:active, .app-list-btn:active, .btn-abrir-fuera:active,
+    .vr-btn.hand-touch, .key-btn.hand-touch, .app-list-btn.hand-touch, .btn-abrir-fuera.hand-touch {
       transform: scale(0.92);
       background: #22c55e !important;
       color: #052e16 !important;
@@ -270,7 +304,7 @@
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      top: 42px;
+      top: 66px;
       transform: translateX(-50%);
       z-index: 26;
       display: none;
@@ -357,6 +391,10 @@
         <button class="vr-btn btn-teclado js-teclado" type="button">TECLADO</button>
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
+        <div class="app-fallback-banner js-fallback-banner">
+          <span class="js-fallback-text">¿Bloqueado?</span>
+          <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
+        </div>
         <div class="app-list-menu">
           <button class="app-list-btn btn-roblox js-roblox" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -413,6 +451,10 @@
         <button class="vr-btn btn-teclado js-teclado" type="button">TECLADO</button>
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
+        <div class="app-fallback-banner js-fallback-banner">
+          <span class="js-fallback-text">¿Bloqueado?</span>
+          <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
+        </div>
         <div class="app-list-menu">
           <button class="app-list-btn btn-roblox js-roblox" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -471,6 +513,7 @@
     let isSendingFrame = false;
     let typedText = "";
     let appBoxOpen = false;
+    let currentAppName = "";
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -487,8 +530,9 @@
 
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
     const TT_DEFAULT_ID = "7234000000000000001";
-    const RULER_30CM_3_4_CM = (30 * 3) / 4;
-    const RULER_30CM_3_4_PX = (RULER_30CM_3_4_CM / 2.54) * 96;
+    // 1/4 de una regla de 30 cm = 7.5 cm -> en CSS px (96 px/in, 2.54 cm/in)
+    const RULER_30CM_1_4_CM = (30 * 1) / 4;
+    const RULER_30CM_1_4_PX = (RULER_30CM_1_4_CM / 2.54) * 96;
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -510,6 +554,9 @@
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
+    const fallbackBanners = document.querySelectorAll(".js-fallback-banner");
+    const fallbackTexts = document.querySelectorAll(".js-fallback-text");
+    const btnsAbrirFuera = document.querySelectorAll(".js-abrir-fuera");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
     const syncLayers = document.querySelectorAll(".js-sync-layer");
     const keyboards = document.querySelectorAll(".js-keyboard");
@@ -566,6 +613,7 @@
       appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
       syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
       btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
+      fallbackBanners.forEach((banner) => banner.classList.toggle("visible", appBoxOpen));
 
       if (!moveModeEnabled) {
         isDraggingSync = false;
@@ -694,13 +742,43 @@
 </html>`;
     }
 
-    // Abre la misma app en ambos ojos (izquierdo y derecho), incluyendo ROBLOX
+    function getExternalAppUrl(appName) {
+      const rawQuery = typedText.trim();
+      const q = encodeURIComponent(rawQuery);
+      if (appName === "roblox") {
+        return rawQuery ? `https://www.roblox.com/discover/?keyword=${q}` : "https://www.roblox.com/home";
+      }
+      if (appName === "youtube") {
+        return rawQuery ? `https://m.youtube.com/results?search_query=${q}` : `https://m.youtube.com/watch?v=${YT_DEFAULT_VIDEO}`;
+      }
+      if (appName === "google") {
+        return rawQuery ? `https://www.google.com/search?q=${q}` : "https://www.google.com";
+      }
+      return "https://www.tiktok.com";
+    }
+
+    function openAppOutside() {
+      if (!currentAppName) return;
+      window.open(getExternalAppUrl(currentAppName), "_blank", "noopener,noreferrer");
+    }
+
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
+      currentAppName = appName;
       appBoxOpen = true;
       moveModeEnabled = false;
       resetDualEyeTransform();
+
+      const labelMap = {
+        roblox: "ROBLOX (puede bloquear marco)",
+        youtube: "YOUTUBE",
+        google: "GOOGLE",
+        tiktok: "TIKTOK (puede bloquear marco)"
+      };
+      fallbackTexts.forEach((el) => {
+        el.textContent = labelMap[appName] || appName.toUpperCase();
+      });
 
       if (appName === "roblox") {
         const robloxUrl = rawQuery
@@ -750,6 +828,7 @@
 
     function closeAppFrame() {
       appBoxOpen = false;
+      currentAppName = "";
       moveModeEnabled = false;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
@@ -791,7 +870,7 @@
 
     function triggerButtonAtPoint(screenX, screenY) {
       const now = performance.now();
-      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn, .app-list-btn");
+      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn, .app-list-btn, .btn-abrir-fuera");
       let hoveredEl = null;
 
       for (const el of interactiveEls) {
@@ -865,8 +944,8 @@
       const uy = dy / mag;
 
       const vpRect = viewportEl.getBoundingClientRect();
-      const maxEyeLen = Math.min(vpRect.width, vpRect.height) * 0.65;
-      const lineLength = Math.max(24, Math.min(RULER_30CM_3_4_PX, maxEyeLen));
+      const maxEyeLen = Math.min(vpRect.width, vpRect.height) * 0.55;
+      const lineLength = Math.max(18, Math.min(RULER_30CM_1_4_PX, maxEyeLen));
 
       const tipScreenX = startMapped.screenX + ux * lineLength;
       const tipScreenY = startMapped.screenY + uy * lineLength;
@@ -1058,7 +1137,7 @@
           if (!multiLandmarks.length) {
             setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (extendedCount > 0) {
-            setHandStatus(`DEDO + LÍNEA (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
+            setHandStatus(`DEDO + 7.5CM (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (sawClosedHand && sawOpenedAfterClose) {
             setHandStatus(`CIERRA = CLIC IZQ${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (sawClosedHand) {
@@ -1289,6 +1368,10 @@
     btnsTiktok.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       openAppInViewport("tiktok");
+    }));
+    btnsAbrirFuera.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      openAppOutside();
     }));
     btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
