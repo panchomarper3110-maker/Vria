@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - YouTube y TikTok Player</title>
+  <title>Vria VR - Puño Pausa y Zoom Amplio</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -422,6 +422,7 @@
 
   <script>
     let handDetectionEnabled = true;
+    let gestureActiveByHand = true;
     let keyboardEnabled = true;
     let cameraStream = null;
     let trackingTimerId = null;
@@ -440,6 +441,8 @@
     let panX = 0;
     let panY = 0;
     let zoomScale = 1;
+    const MIN_ZOOM = 0.35;
+    const MAX_ZOOM = 2.4;
     let prevTwoHandDist = null;
     let isDraggingSync = false;
     let dragStartX = 0;
@@ -549,6 +552,32 @@
     function clearHandCanvas() {
       ctxLeft.clearRect(0, 0, canvasLeft.width, canvasLeft.height);
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
+    }
+
+    function isHandClosedFist(landmarks) {
+      if (!landmarks || landmarks.length < 21) return false;
+      const wrist = landmarks[0];
+      const middleMcp = landmarks[9];
+      const palmSize = Math.max(0.05, Math.hypot(middleMcp.x - wrist.x, middleMcp.y - wrist.y));
+      const fingerTips = [landmarks[8], landmarks[12], landmarks[16], landmarks[20]];
+      const avgTipDist =
+        fingerTips.reduce((acc, tip) => acc + Math.hypot(tip.x - wrist.x, tip.y - wrist.y), 0) /
+        fingerTips.length;
+      return avgTipDist / palmSize < 1.15;
+    }
+
+    function evaluateFistState(landmarksList) {
+      if (!landmarksList || !landmarksList.length) return;
+      const anyFist = landmarksList.some((hand) => isHandClosedFist(hand));
+      const allOpen = landmarksList.every((hand) => !isHandClosedFist(hand));
+
+      if (anyFist) {
+        gestureActiveByHand = false;
+        lastHandIndexPos = null;
+        prevTwoHandDist = null;
+      } else if (allOpen) {
+        gestureActiveByHand = true;
+      }
     }
 
     function buildTiktokPlayerHtml(queryText, videoId, directUrl) {
@@ -705,7 +734,7 @@
     }
 
     function updateTwoHandZoom(landmarksList) {
-      if (!landmarksList || landmarksList.length < 2) {
+      if (!gestureActiveByHand || !landmarksList || landmarksList.length < 2) {
         prevTwoHandDist = null;
         return;
       }
@@ -718,7 +747,7 @@
       if (prevTwoHandDist !== null) {
         const delta = dist - prevTwoHandDist;
         if (Math.abs(delta) > 0.004) {
-          zoomScale = Math.max(1, Math.min(2.4, zoomScale + delta * 3.2));
+          zoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomScale + delta * 3.8));
           applyDualEyeTransform();
         }
       }
@@ -729,6 +758,11 @@
       if (!handDetectionEnabled || !landmarksList || !landmarksList.length) {
         lastHandIndexPos = null;
         prevTwoHandDist = null;
+        return;
+      }
+
+      evaluateFistState(landmarksList);
+      if (!gestureActiveByHand) {
         return;
       }
 
@@ -748,8 +782,8 @@
           const dx = (indexTip.x - lastHandIndexPos.x) * window.innerWidth;
           const dy = (indexTip.y - lastHandIndexPos.y) * window.innerHeight;
           if (Math.hypot(dx, dy) > 4 && Math.hypot(dx, dy) < 90) {
-            panX = Math.max(-220, Math.min(220, panX + dx * 1.4));
-            panY = Math.max(-260, Math.min(260, panY + dy * 1.4));
+            panX = Math.max(-360, Math.min(360, panX + dx * 1.4));
+            panY = Math.max(-360, Math.min(360, panY + dy * 1.4));
             applyDualEyeTransform();
           }
         }
@@ -782,7 +816,7 @@
       if (!landmarksList || !landmarksList.length) return;
 
       for (const landmarks of landmarksList) {
-        ctx.strokeStyle = "#22c55e";
+        ctx.strokeStyle = gestureActiveByHand ? "#22c55e" : "#f97316";
         ctx.lineWidth = 2.5;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
           const p1 = landmarks[startIdx];
@@ -794,7 +828,7 @@
           ctx.stroke();
         }
 
-        ctx.fillStyle = "#facc15";
+        ctx.fillStyle = gestureActiveByHand ? "#facc15" : "#fb923c";
         landmarks.forEach((pt, idx) => {
           ctx.beginPath();
           ctx.arc(pt.x * canvas.width, pt.y * canvas.height, idx === 8 ? 8 : 4, 0, Math.PI * 2);
@@ -802,7 +836,7 @@
         });
 
         const tip = landmarks[8];
-        if (tip) {
+        if (tip && gestureActiveByHand) {
           ctx.strokeStyle = "#38bdf8";
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -838,12 +872,16 @@
             return;
           }
           const multiLandmarks = results.multiHandLandmarks || [];
-          const zoomLabel = zoomScale > 1.03 ? ` | Z:${zoomScale.toFixed(1)}x` : "";
-          setHandStatus(
-            multiLandmarks.length
-              ? `MANOS: ${multiLandmarks.length}${zoomLabel}`
-              : `MANOS: BUSCANDO${zoomLabel}`
-          );
+          const zoomLabel = Math.abs(zoomScale - 1) > 0.03 ? ` | Z:${zoomScale.toFixed(2)}x` : "";
+          if (!gestureActiveByHand && multiLandmarks.length) {
+            setHandStatus(`MANOS: PUÑO (PAUSA)${zoomLabel}`);
+          } else {
+            setHandStatus(
+              multiLandmarks.length
+                ? `MANOS: ${multiLandmarks.length}${zoomLabel}`
+                : `MANOS: BUSCANDO${zoomLabel}`
+            );
+          }
           drawHandLandmarks(ctxLeft, canvasLeft, multiLandmarks);
           drawHandLandmarks(ctxRight, canvasRight, multiLandmarks);
           checkHandTouch(multiLandmarks);
@@ -927,6 +965,7 @@
     function resetVrView() {
       vrStage.classList.toggle("flipped");
       typedText = "";
+      gestureActiveByHand = true;
       closeAppFrame();
       syncPreviews();
       clearHandCanvas();
@@ -942,8 +981,8 @@
 
         layer.addEventListener("pointermove", (e) => {
           if (!isDraggingSync) return;
-          panX = Math.max(-220, Math.min(220, e.clientX - dragStartX));
-          panY = Math.max(-260, Math.min(260, e.clientY - dragStartY));
+          panX = Math.max(-360, Math.min(360, e.clientX - dragStartX));
+          panY = Math.max(-360, Math.min(360, e.clientY - dragStartY));
           applyDualEyeTransform();
         });
 
@@ -1030,6 +1069,7 @@
     btnsManos.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       handDetectionEnabled = !handDetectionEnabled;
+      if (handDetectionEnabled) gestureActiveByHand = true;
       if (!handDetectionEnabled) clearHandCanvas();
       syncModeButtons();
     }));
