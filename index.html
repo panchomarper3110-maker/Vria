@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Carga de Apps</title>
+  <title>Vria VR - ?v=78</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -294,10 +294,10 @@
       flex-shrink: 0;
     }
 
-    .btn-roblox {
-      background: #18181b;
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.75);
+    .btn-minecraft {
+      background: #14281d;
+      color: #dcfce7;
+      border-color: rgba(74, 222, 128, 0.85);
     }
 
     .btn-youtube {
@@ -444,12 +444,14 @@
           <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
         </div>
         <div class="app-list-menu">
-          <button class="app-list-btn btn-roblox js-roblox" type="button">
+          <button class="app-list-btn btn-minecraft js-minecraft" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-12 12 12)" fill="none" stroke="#ffffff" stroke-width="2.4"/>
-              <rect x="10.2" y="10.2" width="3.6" height="3.6" transform="rotate(-12 12 12)" fill="#ffffff"/>
+              <rect x="4" y="4" width="16" height="16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
+              <rect x="7" y="8" width="3.5" height="3.5" fill="#111827"/>
+              <rect x="13.5" y="8" width="3.5" height="3.5" fill="#111827"/>
+              <rect x="10.25" y="11.5" width="3.5" height="5" fill="#111827"/>
             </svg>
-            <span>ROBLOX</span>
+            <span>MINECRAFT</span>
           </button>
           <button class="app-list-btn btn-youtube js-youtube" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -516,12 +518,14 @@
           <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
         </div>
         <div class="app-list-menu">
-          <button class="app-list-btn btn-roblox js-roblox" type="button">
+          <button class="app-list-btn btn-minecraft js-minecraft" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-12 12 12)" fill="none" stroke="#ffffff" stroke-width="2.4"/>
-              <rect x="10.2" y="10.2" width="3.6" height="3.6" transform="rotate(-12 12 12)" fill="#ffffff"/>
+              <rect x="4" y="4" width="16" height="16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
+              <rect x="7" y="8" width="3.5" height="3.5" fill="#111827"/>
+              <rect x="13.5" y="8" width="3.5" height="3.5" fill="#111827"/>
+              <rect x="10.25" y="11.5" width="3.5" height="5" fill="#111827"/>
             </svg>
-            <span>ROBLOX</span>
+            <span>MINECRAFT</span>
           </button>
           <button class="app-list-btn btn-youtube js-youtube" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -619,7 +623,7 @@
     const btnsManos = document.querySelectorAll(".js-manos");
     const btnsTeclado = document.querySelectorAll(".js-teclado");
     const btnsMover = document.querySelectorAll(".js-mover");
-    const btnsRoblox = document.querySelectorAll(".js-roblox");
+    const btnsMinecraft = document.querySelectorAll(".js-minecraft");
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
@@ -828,67 +832,11 @@
 </html>`;
     }
 
-    function buildFallbackCardHtml(appName, queryText, externalUrl) {
-      const titleMap = {
-        roblox: "ROBLOX",
-        youtube: "YOUTUBE",
-        google: "GOOGLE",
-        tiktok: "TIKTOK",
-        playstore: "PLAY STORE"
-      };
-      const title = titleMap[appName] || appName.toUpperCase();
-      const safeQuery = queryText ? `Búsqueda: "${queryText}"` : "Listo para abrir";
-      return `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      width: 100%;
-      height: 100%;
-      min-height: 100vh;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 12px;
-      text-align: center;
-    }
-    .badge { font-size: 11px; font-weight: 800; color: #38bdf8; }
-    .sub { font-size: 9px; color: #cbd5e1; max-width: 90%; word-break: break-word; }
-    .hint { font-size: 8.5px; color: #fde68a; }
-    a {
-      margin-top: 4px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: #16a34a;
-      color: #fff;
-      font-size: 9.5px;
-      font-weight: 700;
-      text-decoration: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="badge">${title}</div>
-  <div class="sub">${safeQuery}</div>
-  <div class="hint">Si la página bloquea el visor VR, usa ABRIR FUERA o el botón verde.</div>
-  <a href="${externalUrl}" target="_blank" rel="noopener noreferrer">ABRIR ${title}</a>
-</body>
-</html>`;
-    }
-
     function getExternalAppUrl(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
-      if (appName === "roblox") {
-        return rawQuery ? `https://www.roblox.com/discover/?keyword=${q}` : "https://www.roblox.com/home";
+      if (appName === "minecraft") {
+        return rawQuery ? `https://www.minecraft.net/es-mx/search?q=${q}` : "https://www.minecraft.net/es-mx";
       }
       if (appName === "youtube") {
         return rawQuery ? `https://m.youtube.com/results?search_query=${q}` : `https://m.youtube.com/watch?v=${YT_DEFAULT_VIDEO}`;
@@ -902,26 +850,37 @@
       return "https://www.tiktok.com";
     }
 
+    function openUrlDirectly(url) {
+      const win = window.open(url, "_blank", "noopener,noreferrer");
+      if (!win) {
+        window.location.href = url;
+      }
+    }
+
     function openAppOutside() {
       if (!currentAppName) return;
-      window.open(getExternalAppUrl(currentAppName), "_blank", "noopener,noreferrer");
+      openUrlDirectly(getExternalAppUrl(currentAppName));
     }
 
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
       const extUrl = getExternalAppUrl(appName);
+
+      if (appName === "playstore" || appName === "minecraft" || appName === "tiktok") {
+        currentAppName = appName;
+        openUrlDirectly(extUrl);
+        return;
+      }
+
       currentAppName = appName;
       appBoxOpen = true;
       moveModeEnabled = false;
       resetDualEyeTransform();
 
       const labelMap = {
-        roblox: "ROBLOX suele bloquear el marco",
         youtube: "YOUTUBE",
-        google: "GOOGLE",
-        tiktok: "TIKTOK suele bloquear el marco",
-        playstore: "PLAY STORE suele bloquear el marco"
+        google: "GOOGLE"
       };
       fallbackTexts.forEach((el) => {
         el.textContent = labelMap[appName] || appName.toUpperCase();
@@ -945,18 +904,6 @@
         appEmbeds.forEach((frame, idx) => {
           frame.removeAttribute("srcdoc");
           frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
-        });
-      } else if (appName === "tiktok") {
-        const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
-        appEmbeds.forEach((frame) => {
-          frame.src = "about:blank";
-          frame.srcdoc = ttDoc;
-        });
-      } else {
-        const cardDoc = buildFallbackCardHtml(appName, rawQuery, extUrl);
-        appEmbeds.forEach((frame) => {
-          frame.src = "about:blank";
-          frame.srcdoc = cardDoc;
         });
       }
 
@@ -1430,9 +1377,9 @@
       keyboardEnabled = !keyboardEnabled;
       syncModeButtons();
     }));
-    btnsRoblox.forEach((b) => b.addEventListener("click", () => {
+    btnsMinecraft.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppInViewport("roblox");
+      openAppInViewport("minecraft");
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
