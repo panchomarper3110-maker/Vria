@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Zoom en Todo Menos Cámara y Controles</title>
+  <title>Vria VR - Código Completo</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -65,7 +65,7 @@
       transform: scale(1);
     }
 
-    /* Capa de apps y elementos alejables/acercables */
+    /* Capa de apps y contenido alejable/acercable */
     .zoomable-layer {
       position: absolute;
       inset: 0;
@@ -154,7 +154,7 @@
       pointer-events: none;
     }
 
-    /* Botones, teclado y estado quedan fijos sin alejarse */
+    /* Botones, teclado y estado quedan fijos sin moverse ni escalar */
     .eye-hud {
       position: absolute;
       inset: 0;
