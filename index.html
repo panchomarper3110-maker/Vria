@@ -26,7 +26,7 @@
     .vr-stage {
       position: relative;
       width: 100vw;
-      height: 100vh;
+      height: 100%;
       display: flex;
       flex-direction: row;
       background: #000;
@@ -42,7 +42,7 @@
       height: 100%;
       overflow: hidden;
       background: #000;
-      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .eye-panel:last-child {
@@ -100,61 +100,61 @@
     /* Fila superior: CÁMARA, REINICIAR, TECLADO a la izquierda; MANOS a la derecha */
     .btn-camara {
       position: absolute;
-      top: 8px;
-      left: 8px;
-      width: 56px;
-      height: 34px;
-      font-size: 8px;
+      top: 6px;
+      left: 6px;
+      width: 52px;
+      height: 28px;
+      font-size: 7.5px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.65);
     }
 
     .btn-reiniciar {
       position: absolute;
-      top: 8px;
-      left: 68px;
-      width: 62px;
-      height: 34px;
-      font-size: 8px;
+      top: 6px;
+      left: 62px;
+      width: 58px;
+      height: 28px;
+      font-size: 7.5px;
     }
 
     .btn-teclado {
       position: absolute;
-      top: 8px;
-      left: 134px;
-      width: 58px;
-      height: 34px;
-      font-size: 8px;
+      top: 6px;
+      left: 124px;
+      width: 54px;
+      height: 28px;
+      font-size: 7.5px;
     }
 
     .btn-manos {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 56px;
-      height: 34px;
-      font-size: 8px;
+      top: 6px;
+      right: 6px;
+      width: 52px;
+      height: 28px;
+      font-size: 7.5px;
     }
 
     /* Fila inferior: YOUTUBE, GOOGLE, TIKTOK */
     .btn-youtube {
       position: absolute;
-      bottom: 8px;
-      left: 8px;
-      width: 58px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 6px;
+      left: 6px;
+      width: 56px;
+      height: 28px;
+      font-size: 7.5px;
       background: #d9232e;
       border-color: rgba(255, 130, 138, 0.6);
     }
 
     .btn-google {
       position: absolute;
-      bottom: 8px;
-      left: 70px;
-      width: 54px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 6px;
+      left: 66px;
+      width: 52px;
+      height: 28px;
+      font-size: 7.5px;
       background: #f3f4f6;
       color: #111827;
       border-color: rgba(255, 255, 255, 0.85);
@@ -162,11 +162,11 @@
 
     .btn-tiktok {
       position: absolute;
-      bottom: 8px;
-      left: 128px;
-      width: 54px;
-      height: 34px;
-      font-size: 8px;
+      bottom: 6px;
+      left: 122px;
+      width: 52px;
+      height: 28px;
+      font-size: 7.5px;
       background: #111318;
       color: #fff;
       border-color: rgba(37, 244, 238, 0.8);
@@ -178,11 +178,11 @@
       border-color: rgba(134, 239, 172, 0.9) !important;
     }
 
-    /* Teclado posicionado arriba, debajo de los botones superiores */
+    /* Teclado arriba, debajo de los botones superiores */
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      top: 46px;
+      top: 38px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
@@ -203,24 +203,24 @@
 
     .status-pill {
       position: absolute;
-      top: 132px;
-      right: 8px;
+      bottom: 6px;
+      right: 6px;
       z-index: 22;
       padding: 2px 7px;
       border-radius: 14px;
-      background: rgba(0, 0, 0, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      font-size: 8px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 7.5px;
       color: #bbf7d0;
       pointer-events: none;
     }
 
     .typed-preview {
-      min-height: 16px;
+      min-height: 15px;
       padding: 1px 6px;
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.1);
-      font-size: 9px;
+      font-size: 8.5px;
       color: #fff;
       text-align: center;
       overflow: hidden;
@@ -236,7 +236,7 @@
 
     .key-btn {
       width: 19px;
-      height: 19px;
+      height: 18px;
       font-size: 7.5px;
       border-radius: 14px;
     }
@@ -320,7 +320,6 @@
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
-    const keysContainers = document.querySelectorAll(".js-keys");
     const statusPills = document.querySelectorAll(".js-status");
 
     const ROWS = [
@@ -535,7 +534,8 @@
     }
 
     function buildKeyboards() {
-      keysContainers.forEach((container) => {
+      const containers = document.querySelectorAll(".js-keys");
+      containers.forEach((container) => {
         container.innerHTML = "";
         ROWS.forEach((row) => {
           const rowEl = document.createElement("div");
@@ -583,7 +583,7 @@
         goSearchBtn.addEventListener("click", () => openAppHere(getAppUrl("google")));
 
         bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
-        keysContainer.appendChild(bottomRow);
+        container.appendChild(bottomRow);
       });
     }
 
