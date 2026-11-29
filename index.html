@@ -84,7 +84,7 @@
       background: rgba(24, 24, 28, 0.88);
       color: #fff;
       font-weight: 700;
-      letter-spacing: 0.25px;
+      letter-spacing: 0.2px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -109,53 +109,55 @@
       z-index: 1;
     }
 
+    /* Fila superior */
     .btn-camara {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      width: 66px;
-      height: 42px;
-      font-size: 9px;
+      top: 8px;
+      left: 8px;
+      width: 58px;
+      height: 36px;
+      font-size: 8px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.6);
     }
 
     .btn-reiniciar {
       position: absolute;
-      top: 10px;
-      left: 80px;
-      width: 72px;
-      height: 42px;
-      font-size: 9px;
+      top: 8px;
+      left: 70px;
+      width: 64px;
+      height: 36px;
+      font-size: 8px;
     }
 
     .btn-manos {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 66px;
-      height: 42px;
-      font-size: 9px;
+      top: 8px;
+      right: 8px;
+      width: 58px;
+      height: 36px;
+      font-size: 8px;
     }
 
+    /* Fila inferior: YOUTUBE, GOOGLE, TIKTOK, TECLADO */
     .btn-youtube {
       position: absolute;
-      bottom: 10px;
-      left: 10px;
-      width: 66px;
-      height: 40px;
-      font-size: 9px;
+      bottom: 8px;
+      left: 8px;
+      width: 56px;
+      height: 36px;
+      font-size: 8px;
       background: #d9232e;
       border-color: rgba(255, 130, 138, 0.55);
     }
 
     .btn-google {
       position: absolute;
-      bottom: 10px;
-      left: 80px;
-      width: 64px;
-      height: 40px;
-      font-size: 9px;
+      bottom: 8px;
+      left: 68px;
+      width: 54px;
+      height: 36px;
+      font-size: 8px;
       background: #f3f4f6;
       color: #111827;
       border-color: rgba(255, 255, 255, 0.8);
@@ -163,14 +165,23 @@
 
     .btn-tiktok {
       position: absolute;
-      bottom: 10px;
-      left: 148px;
-      width: 64px;
-      height: 40px;
-      font-size: 9px;
+      bottom: 8px;
+      left: 126px;
+      width: 54px;
+      height: 36px;
+      font-size: 8px;
       background: #111318;
       color: #fff;
       border-color: rgba(37, 244, 238, 0.75);
+    }
+
+    .btn-teclado {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      width: 58px;
+      height: 36px;
+      font-size: 8px;
     }
 
     .active-mode {
@@ -179,30 +190,35 @@
       border-color: rgba(134, 239, 172, 0.85) !important;
     }
 
+    /* Teclado posicionado arriba de los botones inferiores */
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      bottom: 56px;
+      bottom: 50px;
       transform: translateX(-50%);
       z-index: 25;
-      display: flex;
+      display: none;
       flex-direction: column;
-      gap: 3px;
-      padding: 6px;
+      gap: 2px;
+      padding: 5px;
       border-radius: 22px;
-      background: rgba(12, 12, 16, 0.88);
+      background: rgba(12, 12, 16, 0.9);
       border: 1.5px solid rgba(255, 255, 255, 0.22);
       pointer-events: auto;
-      width: 92%;
-      max-width: 310px;
+      width: 94%;
+      max-width: 300px;
+    }
+
+    .eye-keyboard.visible {
+      display: flex;
     }
 
     .typed-preview {
-      min-height: 20px;
-      padding: 2px 6px;
+      min-height: 18px;
+      padding: 1px 6px;
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.09);
-      font-size: 10px;
+      font-size: 9px;
       color: #e5e7eb;
       text-align: center;
       overflow: hidden;
@@ -212,25 +228,25 @@
 
     .key-row {
       display: flex;
-      gap: 3px;
+      gap: 2px;
       justify-content: center;
     }
 
     .key-btn {
-      width: 24px;
-      height: 26px;
-      font-size: 9px;
+      width: 22px;
+      height: 22px;
+      font-size: 8px;
       border-radius: 14px;
     }
 
     .key-wide {
-      width: 48px;
-      font-size: 8px;
+      width: 44px;
+      font-size: 7px;
     }
 
     .key-space {
-      width: 66px;
-      font-size: 8px;
+      width: 64px;
+      font-size: 7px;
     }
 
     .dwell-reticle {
@@ -278,8 +294,9 @@
         <button class="vr-btn btn-youtube js-youtube" data-action="youtube" type="button"><span class="btn-label">YOUTUBE</span></button>
         <button class="vr-btn btn-google js-google" data-action="google" type="button"><span class="btn-label">GOOGLE</span></button>
         <button class="vr-btn btn-tiktok js-tiktok" data-action="tiktok" type="button"><span class="btn-label">TIKTOK</span></button>
+        <button class="vr-btn btn-teclado js-teclado active-mode" data-action="keyboard" type="button"><span class="btn-label">TECLADO</span></button>
       </div>
-      <div class="eye-keyboard">
+      <div class="eye-keyboard visible js-keyboard">
         <div class="typed-preview js-preview"></div>
         <div class="js-keys"></div>
       </div>
@@ -296,8 +313,9 @@
         <button class="vr-btn btn-youtube js-youtube" data-action="youtube" type="button"><span class="btn-label">YOUTUBE</span></button>
         <button class="vr-btn btn-google js-google" data-action="google" type="button"><span class="btn-label">GOOGLE</span></button>
         <button class="vr-btn btn-tiktok js-tiktok" data-action="tiktok" type="button"><span class="btn-label">TIKTOK</span></button>
+        <button class="vr-btn btn-teclado js-teclado active-mode" data-action="keyboard" type="button"><span class="btn-label">TECLADO</span></button>
       </div>
-      <div class="eye-keyboard">
+      <div class="eye-keyboard visible js-keyboard">
         <div class="typed-preview js-preview"></div>
         <div class="js-keys"></div>
       </div>
@@ -308,6 +326,7 @@
     const DWELL_TIME_MS = 2000;
 
     let handDetectionEnabled = true;
+    let keyboardEnabled = true;
     let cameraStream = null;
     let trackingFrameId = null;
     let handsModel = null;
@@ -328,6 +347,8 @@
 
     const btnsCamara = document.querySelectorAll(".js-camara");
     const btnsManos = document.querySelectorAll(".js-manos");
+    const btnsTeclado = document.querySelectorAll(".js-teclado");
+    const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
     const keysContainers = document.querySelectorAll(".js-keys");
 
@@ -354,7 +375,9 @@
 
     function syncModeButtons() {
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
+      btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
+      keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
     }
 
     function syncCanvasSize() {
@@ -481,7 +504,7 @@
         syncModeButtons();
         processTrackingLoop();
       } catch (err) {
-        alert("No se pudo activar la cámara frontal/trasera hacia adelante. Revisa los permisos.");
+        alert("No se pudo activar la cámara hacia adelante. Revisa los permisos.");
       }
     }
 
@@ -501,6 +524,9 @@
       } else if (action === "hands") {
         handDetectionEnabled = !handDetectionEnabled;
         if (!handDetectionEnabled) clearHandCanvas();
+        syncModeButtons();
+      } else if (action === "keyboard") {
+        keyboardEnabled = !keyboardEnabled;
         syncModeButtons();
       } else if (action === "youtube" || action === "google" || action === "tiktok") {
         openAppHere(getAppUrl(action));
