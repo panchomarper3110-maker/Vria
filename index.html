@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Puntero Línea Blanca 22.5 cm</title>
+  <title>Vria VR - Dedo + Línea Blanca + Dibujos de Mano</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -842,7 +842,6 @@
       };
     }
 
-    // Calcula el punto inicial, dirección hacia afuera y la punta de la línea blanca de 3/4 de regla de 30 cm
     function getWhitePointerLineGeometry(landmarks, viewportEl, videoEl) {
       const mcp = landmarks[5] || landmarks[6];
       const tip = landmarks[8];
@@ -895,7 +894,7 @@
         ? { screenX: lineGeom.tipScreenX, screenY: lineGeom.tipScreenY }
         : mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft);
 
-      // Ciclo abrir y cerrar la mano 1 vez: cerrada -> abierta -> cerrada = clic izquierdo en la punta de la línea
+      // Ciclo abrir y cerrar la mano 1 vez: cerrada -> abierta -> cerrada = clic izquierdo
       if (handClosed) {
         if (sawClosedHand && sawOpenedAfterClose) {
           triggerPrimaryTapAtPoint(pointerPoint.screenX, pointerPoint.screenY);
@@ -920,22 +919,30 @@
 
       updateTwoHandZoom(landmarksList);
 
+      // Uso directo con el dedo índice apuntando a botones o desplazando en MOVER
       for (const landmarks of extendedHands) {
-        const geom = getWhitePointerLineGeometry(landmarks, primaryVp, videoLeft);
-        if (!geom) continue;
+        const indexTip = landmarks[8];
+        if (!indexTip) continue;
 
-        const hitBtn = triggerButtonAtPoint(geom.tipScreenX, geom.tipScreenY);
+        const fingerMapped = primaryVp
+          ? mapNormalizedPointToViewport(indexTip, primaryVp, videoLeft)
+          : { screenX: indexTip.x * window.innerWidth, screenY: indexTip.y * window.innerHeight };
+
+        const geom = getWhitePointerLineGeometry(landmarks, primaryVp, videoLeft);
+        const hitBtn =
+          triggerButtonAtPoint(fingerMapped.screenX, fingerMapped.screenY) ||
+          (geom ? triggerButtonAtPoint(geom.tipScreenX, geom.tipScreenY) : false);
 
         if (!hitBtn && moveModeEnabled && lastHandIndexPos && extendedHands.length === 1) {
-          const dx = geom.tipScreenX - lastHandIndexPos.x;
-          const dy = geom.tipScreenY - lastHandIndexPos.y;
+          const dx = fingerMapped.screenX - lastHandIndexPos.x;
+          const dy = fingerMapped.screenY - lastHandIndexPos.y;
           if (Math.hypot(dx, dy) > 3 && Math.hypot(dx, dy) < 110) {
             panX = Math.max(-360, Math.min(360, panX + dx * 1.4));
             panY = Math.max(-360, Math.min(360, panY + dy * 1.4));
             applyDualEyeTransform();
           }
         }
-        lastHandIndexPos = { x: geom.tipScreenX, y: geom.tipScreenY };
+        lastHandIndexPos = { x: fingerMapped.screenX, y: fingerMapped.screenY };
       }
     }
 
@@ -946,21 +953,43 @@
       const canvasRect = canvas.getBoundingClientRect();
 
       for (const landmarks of landmarksList) {
+        const canTouch = isIndexFingerExtended(landmarks);
+        const handClosed = isHandClosed(landmarks);
+
+        // Dibujos de esqueleto y articulaciones de la mano
+        ctx.strokeStyle = handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
+        ctx.lineWidth = 2.5;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
           const p1 = landmarks[startIdx];
           const p2 = landmarks[endIdx];
           if (!p1 || !p2) continue;
           const m1 = mapNormalizedPointToViewport(p1, viewportEl, videoEl);
           const m2 = mapNormalizedPointToViewport(p2, viewportEl, videoEl);
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-          ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(m1.screenX - canvasRect.left, m1.screenY - canvasRect.top);
           ctx.lineTo(m2.screenX - canvasRect.left, m2.screenY - canvasRect.top);
           ctx.stroke();
         }
 
-        // Puntero: línea blanca saliendo desde la mano hacia afuera (3/4 de regla de 30 cm)
+        ctx.fillStyle = handClosed ? "#38bdf8" : (canTouch ? "#facc15" : "#cbd5e1");
+        landmarks.forEach((pt, idx) => {
+          const m = mapNormalizedPointToViewport(pt, viewportEl, videoEl);
+          ctx.beginPath();
+          ctx.arc(m.screenX - canvasRect.left, m.screenY - canvasRect.top, idx === 8 ? 8 : 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const tip = landmarks[8];
+        if (tip) {
+          const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
+          ctx.strokeStyle = canTouch ? "#22c55e" : "#94a3b8";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Línea blanca de 3/4 de regla de 30 cm saliendo hacia afuera
         const geom = getWhitePointerLineGeometry(landmarks, viewportEl, videoEl);
         if (geom) {
           const x1 = geom.startScreenX - canvasRect.left;
@@ -1021,7 +1050,7 @@
           if (!multiLandmarks.length) {
             setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (extendedCount > 0) {
-            setHandStatus(`LÍNEA 22.5CM (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
+            setHandStatus(`DEDO + LÍNEA (${extendedCount})${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (sawClosedHand && sawOpenedAfterClose) {
             setHandStatus(`CIERRA = CLIC IZQ${zoomLabel}${moveLabel}${tapLabel}`);
           } else if (sawClosedHand) {
