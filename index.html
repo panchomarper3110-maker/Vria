@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Lista Centrada Abajo con Logos y Manos</title>
+  <title>Vria VR - YouTube Sincronizado y Botón MOVER</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -152,9 +152,9 @@
       position: absolute;
       top: 12px;
       left: 14px;
-      width: 54px;
-      height: 28px;
-      font-size: 7.5px;
+      width: 48px;
+      height: 26px;
+      font-size: 7px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.65);
     }
@@ -162,31 +162,39 @@
     .btn-reiniciar {
       position: absolute;
       top: 12px;
-      left: 72px;
-      width: 58px;
-      height: 28px;
-      font-size: 7.5px;
+      left: 65px;
+      width: 52px;
+      height: 26px;
+      font-size: 7px;
     }
 
     .btn-teclado {
       position: absolute;
       top: 12px;
-      left: 134px;
-      width: 54px;
-      height: 28px;
-      font-size: 7.5px;
+      left: 120px;
+      width: 48px;
+      height: 26px;
+      font-size: 7px;
+    }
+
+    .btn-mover {
+      position: absolute;
+      top: 12px;
+      left: 171px;
+      width: 44px;
+      height: 26px;
+      font-size: 7px;
     }
 
     .btn-manos {
       position: absolute;
       top: 12px;
       right: 14px;
-      width: 54px;
-      height: 28px;
-      font-size: 7.5px;
+      width: 48px;
+      height: 26px;
+      font-size: 7px;
     }
 
-    /* Lista vertical centrada en medio abajo de cada ojo */
     .app-list-menu {
       position: absolute;
       bottom: 10px;
@@ -335,13 +343,14 @@
         <div class="zoomable-layer js-zoomable-layer">
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
-          <canvas id="canvasLeft"></canvas>
         </div>
+        <canvas id="canvasLeft"></canvas>
       </div>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
+        <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
           <button class="app-list-btn btn-youtube js-youtube" type="button">
@@ -383,13 +392,14 @@
         <div class="zoomable-layer js-zoomable-layer">
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
-          <canvas id="canvasRight"></canvas>
         </div>
+        <canvas id="canvasRight"></canvas>
       </div>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
+        <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
           <button class="app-list-btn btn-youtube js-youtube" type="button">
@@ -430,6 +440,7 @@
     let handDetectionEnabled = true;
     let indexTouchActive = false;
     let keyboardEnabled = true;
+    let moveModeEnabled = false;
     let cameraStream = null;
     let trackingTimerId = null;
     let handsModel = null;
@@ -451,8 +462,8 @@
     let dragStartY = 0;
     let lastHandIndexPos = null;
 
-    const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
-    const TT_DEFAULT_ID = "7106600000000000001";
+    const YT_SYNC_VIDEO = "dQw4w9WgXcQ";
+    const TT_DEFAULT_ID = "7234000000000000001";
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -468,6 +479,7 @@
     const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
     const btnsManos = document.querySelectorAll(".js-manos");
     const btnsTeclado = document.querySelectorAll(".js-teclado");
+    const btnsMover = document.querySelectorAll(".js-mover");
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
@@ -522,11 +534,18 @@
     function syncModeButtons() {
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
+      btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
       appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && !keyboardEnabled));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
       btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
+
+      if (!moveModeEnabled) {
+        isDraggingSync = false;
+        prevTwoHandDist = null;
+        lastHandIndexPos = null;
+      }
 
       if (!handDetectionEnabled) {
         setHandStatus("MANOS: OFF");
@@ -607,6 +626,7 @@
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
       appBoxOpen = true;
+      moveModeEnabled = false;
       resetDualEyeTransform();
 
       if (appName === "google") {
@@ -616,36 +636,28 @@
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = "about:blank";
-        });
-        setTimeout(() => {
-          appEmbeds.forEach((frame) => {
+          setTimeout(() => {
             frame.src = googleEmbedUrl;
-          });
-        }, 35);
+          }, 35);
+        });
       } else if (appName === "youtube") {
-        const ytSrc = rawQuery
-          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`
-          : `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1`;
+        const syncedYtUrl = `https://www.youtube.com/embed/${YT_SYNC_VIDEO}?autoplay=1&playsinline=1&mute=1&loop=1&playlist=${YT_SYNC_VIDEO}`;
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = "about:blank";
+          setTimeout(() => {
+            frame.src = syncedYtUrl;
+          }, 35);
         });
-        setTimeout(() => {
-          appEmbeds.forEach((frame) => {
-            frame.src = ytSrc;
-          });
-        }, 35);
       } else if (appName === "tiktok") {
         const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
         appEmbeds.forEach((frame) => {
           frame.src = "about:blank";
           frame.srcdoc = "";
-        });
-        setTimeout(() => {
-          appEmbeds.forEach((frame) => {
+          setTimeout(() => {
             frame.srcdoc = ttDoc;
-          });
-        }, 35);
+          }, 35);
+        });
       }
 
       syncModeButtons();
@@ -653,6 +665,7 @@
 
     function closeAppFrame() {
       appBoxOpen = false;
+      moveModeEnabled = false;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
@@ -668,7 +681,7 @@
     }
 
     function updateTwoHandZoom(landmarksList) {
-      if (!indexTouchActive || !landmarksList || landmarksList.length < 2) {
+      if (!moveModeEnabled || !indexTouchActive || !landmarksList || landmarksList.length < 2) {
         prevTwoHandDist = null;
         return;
       }
@@ -777,7 +790,7 @@
 
         const hitBtn = triggerButtonAtPoint(mapped.screenX, mapped.screenY);
 
-        if (!hitBtn && appBoxOpen && lastHandIndexPos && extendedHands.length === 1) {
+        if (!hitBtn && moveModeEnabled && lastHandIndexPos && extendedHands.length === 1) {
           const dx = (indexTip.x - lastHandIndexPos.x) * window.innerWidth;
           const dy = (indexTip.y - lastHandIndexPos.y) * window.innerHeight;
           if (Math.hypot(dx, dy) > 3 && Math.hypot(dx, dy) < 110) {
@@ -860,12 +873,13 @@
           const multiLandmarks = results.multiHandLandmarks || [];
           const extendedCount = multiLandmarks.filter((h) => isIndexFingerExtended(h)).length;
           const zoomLabel = Math.abs(zoomScale - 1) > 0.03 ? ` | Z:${zoomScale.toFixed(2)}x` : "";
+          const moveLabel = moveModeEnabled ? " | MOVER:ON" : "";
           if (!multiLandmarks.length) {
-            setHandStatus(`MANOS: BUSCANDO${zoomLabel}`);
+            setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}`);
           } else if (extendedCount > 0) {
-            setHandStatus(`ÍNDICE: TOCA (${extendedCount})${zoomLabel}`);
+            setHandStatus(`ÍNDICE: TOCA (${extendedCount})${zoomLabel}${moveLabel}`);
           } else {
-            setHandStatus(`ÍNDICE: DOBLADO${zoomLabel}`);
+            setHandStatus(`ÍNDICE: DOBLADO${zoomLabel}${moveLabel}`);
           }
           drawHandLandmarksForEye(ctxLeft, canvasLeft, viewports[0], videoLeft, multiLandmarks);
           drawHandLandmarksForEye(ctxRight, canvasRight, viewports[1], videoRight, multiLandmarks);
@@ -959,13 +973,14 @@
     function bindSyncLayers() {
       syncLayers.forEach((layer) => {
         layer.addEventListener("pointerdown", (e) => {
+          if (!moveModeEnabled) return;
           isDraggingSync = true;
           dragStartX = e.clientX - panX;
           dragStartY = e.clientY - panY;
         });
 
         layer.addEventListener("pointermove", (e) => {
-          if (!isDraggingSync) return;
+          if (!moveModeEnabled || !isDraggingSync) return;
           panX = Math.max(-360, Math.min(360, e.clientX - dragStartX));
           panY = Math.max(-360, Math.min(360, e.clientY - dragStartY));
           applyDualEyeTransform();
@@ -1050,6 +1065,11 @@
     btnsReiniciar.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       resetVrView();
+    }));
+    btnsMover.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      moveModeEnabled = !moveModeEnabled;
+      syncModeButtons();
     }));
     btnsManos.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
