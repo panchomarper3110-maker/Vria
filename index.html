@@ -102,14 +102,18 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .vr-btn:active, .key-btn:active {
-      transform: scale(0.94);
+    .vr-btn:active, .key-btn:active,
+    .vr-btn.hand-touch, .key-btn.hand-touch {
+      transform: scale(0.92);
+      background: #22c55e !important;
+      color: #052e16 !important;
+      border-color: #bbf7d0 !important;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
     }
 
-    /* Fila superior: CÁMARA, REINICIAR, TECLADO a la izquierda; MANOS a la derecha */
     .btn-camara {
       position: absolute;
       top: 6px;
@@ -148,7 +152,6 @@
       font-size: 7.5px;
     }
 
-    /* Fila inferior: YOUTUBE, GOOGLE, TIKTOK, CERRAR */
     .btn-youtube {
       position: absolute;
       bottom: 6px;
@@ -283,7 +286,7 @@
   <div id="vrStage" class="vr-stage">
     <div class="eye-panel" data-eye="left">
       <video id="videoLeft" autoplay playsinline muted></video>
-      <iframe class="app-embed js-app-embed" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
       <canvas id="canvasLeft"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
@@ -304,7 +307,7 @@
 
     <div class="eye-panel" data-eye="right">
       <video id="videoRight" autoplay playsinline muted></video>
-      <iframe class="app-embed js-app-embed" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
       <canvas id="canvasRight"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
@@ -334,6 +337,8 @@
     let isSendingFrame = false;
     let typedText = "";
     let embeddedAppActive = false;
+    let lastHandTouchTime = 0;
+    let lastHandTouchedEl = null;
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -415,7 +420,7 @@
     function getAppUrl(appName) {
       const q = encodeURIComponent(typedText.trim());
       if (appName === "youtube") {
-        return q ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com";
+        return q ? `https://www.youtube.com/results?search_query=${q}` : "https://m.youtube.com";
       }
       if (appName === "google") {
         return q ? `https://www.google.com/search?igu=1&q=${q}` : "https://www.google.com/webhp?igu=1";
@@ -443,6 +448,45 @@
       syncModeButtons();
     }
 
+    function flashTouch(el) {
+      if (!el) return;
+      el.classList.add("hand-touch");
+      setTimeout(() => el.classList.remove("hand-touch"), 220);
+    }
+
+    function checkHandTouch(landmarksList) {
+      if (!handDetectionEnabled || !landmarksList || !landmarksList.length) return;
+      const now = performance.now();
+      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn");
+
+      for (const landmarks of landmarksList) {
+        const indexTip = landmarks[8];
+        if (!indexTip) continue;
+
+        const screenX = indexTip.x * window.innerWidth;
+        const screenY = indexTip.y * window.innerHeight;
+
+        for (const el of interactiveEls) {
+          const rect = el.getBoundingClientRect();
+          if (
+            screenX >= rect.left &&
+            screenX <= rect.right &&
+            screenY >= rect.top &&
+            screenY <= rect.bottom
+          ) {
+            if (el === lastHandTouchedEl && now - lastHandTouchTime < 650) {
+              return;
+            }
+            lastHandTouchedEl = el;
+            lastHandTouchTime = now;
+            flashTouch(el);
+            el.click();
+            return;
+          }
+        }
+      }
+    }
+
     function drawHandLandmarks(ctx, canvas, landmarksList) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!landmarksList || !landmarksList.length) return;
@@ -461,11 +505,11 @@
         }
 
         ctx.fillStyle = "#facc15";
-        for (const pt of landmarks) {
+        landmarks.forEach((pt, idx) => {
           ctx.beginPath();
-          ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 4, 0, Math.PI * 2);
+          ctx.arc(pt.x * canvas.width, pt.y * canvas.height, idx === 8 ? 7 : 4, 0, Math.PI * 2);
           ctx.fill();
-        }
+        });
       }
     }
 
@@ -498,6 +542,7 @@
           setHandStatus(multiLandmarks.length ? `MANOS: ${multiLandmarks.length} DETECTADA` : "MANOS: BUSCANDO");
           drawHandLandmarks(ctxLeft, canvasLeft, multiLandmarks);
           drawHandLandmarks(ctxRight, canvasRight, multiLandmarks);
+          checkHandTouch(multiLandmarks);
         });
       } catch (e) {
         setHandStatus("MANOS: ERROR");
@@ -537,9 +582,9 @@
           clearHandCanvas();
         }
 
-        trackingTimerId = setTimeout(tick, 90);
+        trackingTimerId = setTimeout(tick, 80);
       };
-      trackingTimerId = setTimeout(tick, 200);
+      trackingTimerId = setTimeout(tick, 180);
     }
 
     async function toggleCamera() {
@@ -596,6 +641,7 @@
             key.className = "key-btn" + (label === "BORRAR" ? " key-wide" : "");
             key.textContent = label;
             key.addEventListener("click", () => {
+              flashTouch(key);
               if (label === "BORRAR") {
                 typedText = typedText.slice(0, -1);
               } else {
@@ -616,6 +662,7 @@
         spaceBtn.className = "key-btn key-space";
         spaceBtn.textContent = "ESPACIO";
         spaceBtn.addEventListener("click", () => {
+          flashTouch(spaceBtn);
           typedText += " ";
           syncPreviews();
         });
@@ -624,34 +671,60 @@
         ytSearchBtn.type = "button";
         ytSearchBtn.className = "key-btn key-wide";
         ytSearchBtn.textContent = "IR YT";
-        ytSearchBtn.addEventListener("click", () => openAppInFrame("youtube"));
+        ytSearchBtn.addEventListener("click", () => {
+          flashTouch(ytSearchBtn);
+          openAppInFrame("youtube");
+        });
 
         const goSearchBtn = document.createElement("button");
         goSearchBtn.type = "button";
         goSearchBtn.className = "key-btn key-wide";
         goSearchBtn.textContent = "BUSCAR";
-        goSearchBtn.addEventListener("click", () => openAppInFrame("google"));
+        goSearchBtn.addEventListener("click", () => {
+          flashTouch(goSearchBtn);
+          openAppInFrame("google");
+        });
 
         bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
-        container.appendChild(bottomRow);
+        keysContainer.appendChild(bottomRow);
       });
     }
 
-    btnsCamara.forEach((b) => b.addEventListener("click", toggleCamera));
-    btnsReiniciar.forEach((b) => b.addEventListener("click", resetVrView));
+    btnsCamara.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      toggleCamera();
+    }));
+    btnsReiniciar.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      resetVrView();
+    }));
     btnsManos.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
       handDetectionEnabled = !handDetectionEnabled;
       if (!handDetectionEnabled) clearHandCanvas();
       syncModeButtons();
     }));
     btnsTeclado.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
       keyboardEnabled = !keyboardEnabled;
       syncModeButtons();
     }));
-    btnsYoutube.forEach((b) => b.addEventListener("click", () => openAppInFrame("youtube")));
-    btnsGoogle.forEach((b) => b.addEventListener("click", () => openAppInFrame("google")));
-    btnsTiktok.forEach((b) => b.addEventListener("click", () => openAppInFrame("tiktok")));
-    btnsCerrarApp.forEach((b) => b.addEventListener("click", closeAppFrame));
+    btnsYoutube.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      openAppInFrame("youtube");
+    }));
+    btnsGoogle.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      openAppInFrame("google");
+    }));
+    btnsTiktok.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      openAppInFrame("tiktok");
+    }));
+    btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      closeAppFrame();
+    }));
 
     window.addEventListener("resize", syncCanvasSize);
 
