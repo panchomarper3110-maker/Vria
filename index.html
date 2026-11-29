@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Carga Directa y Botón MOVER</title>
+  <title>Vria VR - Base Limpia</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -53,14 +53,13 @@
       -webkit-clip-path: inset(0 round 36% / 32%);
     }
 
-    video.cam-feed {
+    video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
       object-fit: cover;
-      transform: scale(1);
     }
 
     .zoomable-layer {
@@ -339,7 +338,7 @@
   <div id="vrStage" class="vr-stage">
     <div class="eye-panel" data-eye="left">
       <div class="eye-viewport js-viewport">
-        <video id="videoLeft" class="cam-feed" autoplay playsinline muted></video>
+        <video id="videoLeft" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
@@ -388,7 +387,7 @@
 
     <div class="eye-panel" data-eye="right">
       <div class="eye-viewport js-viewport">
-        <video id="videoRight" class="cam-feed" autoplay playsinline muted></video>
+        <video id="videoRight" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
           <div class="sync-touch-layer js-sync-layer"></div>
@@ -447,7 +446,7 @@
     let handsReady = false;
     let isSendingFrame = false;
     let typedText = "";
-    let activeApp = null;
+    let appBoxOpen = false;
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -532,16 +531,14 @@
     }
 
     function syncModeButtons() {
-      const appOpen = Boolean(activeApp);
       btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appOpen));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appOpen && moveModeEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appOpen));
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
 
       if (!moveModeEnabled) {
         isDraggingSync = false;
@@ -627,31 +624,38 @@
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
-      activeApp = appName;
+      appBoxOpen = true;
       moveModeEnabled = false;
       resetDualEyeTransform();
 
-      if (appName === "youtube") {
-        // Carga directa de YouTube en ambos ojos, con audio solo en el ojo izquierdo
-        const leftYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
-        const rightYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
-        appEmbeds.forEach((frame, idx) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
-        });
-      } else if (appName === "google") {
+      if (appName === "google") {
         const googleEmbedUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${q}`
           : "https://www.google.com/webhp?igu=1";
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
-          frame.src = googleEmbedUrl;
+          frame.src = "about:blank";
+          setTimeout(() => {
+            frame.src = googleEmbedUrl;
+          }, 35);
+        });
+      } else if (appName === "youtube") {
+        const ytUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
+        appEmbeds.forEach((frame) => {
+          frame.removeAttribute("srcdoc");
+          frame.src = "about:blank";
+          setTimeout(() => {
+            frame.src = ytUrl;
+          }, 35);
         });
       } else if (appName === "tiktok") {
         const ttDoc = buildTiktokEmbedHtml(TT_DEFAULT_ID);
         appEmbeds.forEach((frame) => {
           frame.src = "about:blank";
-          frame.srcdoc = ttDoc;
+          frame.srcdoc = "";
+          setTimeout(() => {
+            frame.srcdoc = ttDoc;
+          }, 35);
         });
       }
 
@@ -659,7 +663,7 @@
     }
 
     function closeAppFrame() {
-      activeApp = null;
+      appBoxOpen = false;
       moveModeEnabled = false;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
