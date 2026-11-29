@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Misma App en Cada Ojo</title>
+  <title>Vria VR - Clic Derecho al Abrir la Mano</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -145,6 +145,14 @@
       color: #052e16 !important;
       border-color: #bbf7d0 !important;
       box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
+    }
+
+    .vr-btn.right-click-pulse, .key-btn.right-click-pulse, .app-list-btn.right-click-pulse {
+      transform: scale(0.92);
+      background: #38bdf8 !important;
+      color: #082f49 !important;
+      border-color: #bae6fd !important;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
     }
 
     .btn-camara {
@@ -458,6 +466,9 @@
   <script>
     let handDetectionEnabled = true;
     let indexTouchActive = false;
+    let wasPointingWithIndex = false;
+    let lastRightClickTime = 0;
+    let rightClickBadgeUntil = 0;
     let keyboardEnabled = false;
     let moveModeEnabled = false;
     let cameraStream = null;
@@ -568,6 +579,7 @@
       }
 
       if (!handDetectionEnabled) {
+        wasPointingWithIndex = false;
         setHandStatus("MANOS: OFF");
       } else if (!cameraStream) {
         setHandStatus("MANOS: ACTIVA CÁMARA");
@@ -588,27 +600,87 @@
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
     }
 
+    function isFingerExtended(landmarks, tipIdx, pipIdx) {
+      const wrist = landmarks[0];
+      const tip = landmarks[tipIdx];
+      const pip = landmarks[pipIdx];
+      return Math.hypot(tip.x - wrist.x, tip.y - wrist.y) > Math.hypot(pip.x - wrist.x, pip.y - wrist.y) * 1.12;
+    }
+
     function isIndexFingerExtended(landmarks) {
       if (!landmarks || landmarks.length < 21) return false;
-      const wrist = landmarks[0];
-      const indexTip = landmarks[8];
-      const indexPip = landmarks[6];
-      const middleTip = landmarks[12];
-      const middlePip = landmarks[10];
-      const ringTip = landmarks[16];
-      const ringPip = landmarks[14];
+      const indexExtended = isFingerExtended(landmarks, 8, 6);
+      const middleFolded = !isFingerExtended(landmarks, 12, 10);
+      const ringFolded = !isFingerExtended(landmarks, 16, 14);
+      return indexExtended && middleFolded && ringFolded;
+    }
 
-      const indexDistTip = Math.hypot(indexTip.x - wrist.x, indexTip.y - wrist.y);
-      const indexDistPip = Math.hypot(indexPip.x - wrist.x, indexPip.y - wrist.y);
-      const indexExtended = indexDistTip > indexDistPip * 1.12;
+    // Detecta cuando se abre la mano (dedos índice, medio, anular y meñique extendidos)
+    function isHandOpen(landmarks) {
+      if (!landmarks || landmarks.length < 21) return false;
+      return (
+        isFingerExtended(landmarks, 8, 6) &&
+        isFingerExtended(landmarks, 12, 10) &&
+        isFingerExtended(landmarks, 16, 14) &&
+        isFingerExtended(landmarks, 20, 18)
+      );
+    }
 
-      const middleDistTip = Math.hypot(middleTip.x - wrist.x, middleTip.y - wrist.y);
-      const middleDistPip = Math.hypot(middlePip.x - wrist.x, middlePip.y - wrist.y);
-      const ringDistTip = Math.hypot(ringTip.x - wrist.x, ringTip.y - wrist.y);
-      const ringDistPip = Math.hypot(ringPip.x - wrist.x, ringPip.y - wrist.y);
+    function triggerRightClickAtPoint(screenX, screenY) {
+      const now = performance.now();
+      if (now - lastRightClickTime < 650) return false;
+      lastRightClickTime = now;
+      rightClickBadgeUntil = now + 700;
 
-      const othersFolded = middleDistTip <= middleDistPip * 1.15 && ringDistTip <= ringDistPip * 1.15;
-      return indexExtended && othersFolded;
+      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn, .app-list-btn");
+      let hoveredEl = null;
+
+      for (const el of interactiveEls) {
+        if (el.offsetParent === null) continue;
+        const rect = el.getBoundingClientRect();
+        const pad = 8;
+        if (
+          screenX >= rect.left - pad &&
+          screenX <= rect.right + pad &&
+          screenY >= rect.top - pad &&
+          screenY <= rect.bottom + pad
+        ) {
+          hoveredEl = el;
+          break;
+        }
+      }
+
+      const targetEl = hoveredEl || document.elementFromPoint(screenX, screenY) || document.body;
+      if (hoveredEl) {
+        hoveredEl.classList.add("right-click-pulse");
+        setTimeout(() => hoveredEl.classList.remove("right-click-pulse"), 260);
+      }
+
+      targetEl.dispatchEvent(new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        buttons: 2,
+        clientX: screenX,
+        clientY: screenY
+      }));
+      targetEl.dispatchEvent(new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        buttons: 2,
+        clientX: screenX,
+        clientY: screenY
+      }));
+      targetEl.dispatchEvent(new MouseEvent("mouseup", {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        buttons: 0,
+        clientX: screenX,
+        clientY: screenY
+      }));
+      return true;
     }
 
     function buildTiktokEmbedHtml(videoId) {
@@ -650,7 +722,6 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    // Abre la misma app en ambos ojos (izquierdo y derecho)
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
@@ -793,23 +864,43 @@
     function checkHandTouch(landmarksList) {
       if (!handDetectionEnabled || !landmarksList || !landmarksList.length) {
         indexTouchActive = false;
+        wasPointingWithIndex = false;
         lastHandIndexPos = null;
         prevTwoHandDist = null;
         return;
       }
-
-      const extendedHands = landmarksList.filter((hand) => isIndexFingerExtended(hand));
-      indexTouchActive = extendedHands.length > 0;
-
-      if (!indexTouchActive) {
-        lastHandIndexPos = null;
-        prevTwoHandDist = null;
-        return;
-      }
-
-      updateTwoHandZoom(landmarksList);
 
       const primaryVp = viewports[0];
+      const extendedHands = landmarksList.filter((hand) => isIndexFingerExtended(hand));
+      const openHands = landmarksList.filter((hand) => isHandOpen(hand));
+
+      indexTouchActive = extendedHands.length > 0;
+
+      // Si antes estabas apuntando con el dedo y ahora abres la mano, dispara clic derecho automático
+      if (wasPointingWithIndex && openHands.length > 0) {
+        const refHand = openHands[0];
+        const tip = refHand[8] || refHand[9];
+        if (tip) {
+          const mapped = primaryVp
+            ? mapNormalizedPointToViewport(tip, primaryVp, videoLeft)
+            : { screenX: tip.x * window.innerWidth, screenY: tip.y * window.innerHeight };
+          triggerRightClickAtPoint(mapped.screenX, mapped.screenY);
+        }
+        wasPointingWithIndex = false;
+      }
+
+      if (!indexTouchActive) {
+        if (!openHands.length) {
+          wasPointingWithIndex = false;
+        }
+        lastHandIndexPos = null;
+        prevTwoHandDist = null;
+        return;
+      }
+
+      wasPointingWithIndex = true;
+      updateTwoHandZoom(landmarksList);
+
       for (const landmarks of extendedHands) {
         const indexTip = landmarks[8];
         if (!indexTip) continue;
@@ -841,7 +932,8 @@
 
       for (const landmarks of landmarksList) {
         const canTouch = isIndexFingerExtended(landmarks);
-        ctx.strokeStyle = canTouch ? "#22c55e" : "#94a3b8";
+        const handOpened = isHandOpen(landmarks);
+        ctx.strokeStyle = handOpened ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
         ctx.lineWidth = 2.5;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
           const p1 = landmarks[startIdx];
@@ -855,7 +947,7 @@
           ctx.stroke();
         }
 
-        ctx.fillStyle = canTouch ? "#facc15" : "#cbd5e1";
+        ctx.fillStyle = handOpened ? "#38bdf8" : (canTouch ? "#facc15" : "#cbd5e1");
         landmarks.forEach((pt, idx) => {
           const m = mapNormalizedPointToViewport(pt, viewportEl, videoEl);
           ctx.beginPath();
@@ -866,7 +958,7 @@
         const tip = landmarks[8];
         if (tip) {
           const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
-          ctx.strokeStyle = canTouch ? "#38bdf8" : "#94a3b8";
+          ctx.strokeStyle = handOpened ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 14, 0, Math.PI * 2);
@@ -902,14 +994,18 @@
           }
           const multiLandmarks = results.multiHandLandmarks || [];
           const extendedCount = multiLandmarks.filter((h) => isIndexFingerExtended(h)).length;
+          const openCount = multiLandmarks.filter((h) => isHandOpen(h)).length;
           const zoomLabel = Math.abs(zoomScale - 1) > 0.03 ? ` | Z:${zoomScale.toFixed(2)}x` : "";
           const moveLabel = moveModeEnabled ? " | MOVER:ON" : "";
+          const rcLabel = performance.now() < rightClickBadgeUntil ? " | CLIC DER" : "";
           if (!multiLandmarks.length) {
-            setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}`);
+            setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${rcLabel}`);
           } else if (extendedCount > 0) {
-            setHandStatus(`ÍNDICE: TOCA (${extendedCount})${zoomLabel}${moveLabel}`);
+            setHandStatus(`DEDO LISTO (${extendedCount})${zoomLabel}${moveLabel}${rcLabel}`);
+          } else if (openCount > 0) {
+            setHandStatus(`MANO ABIERTA (${openCount})${zoomLabel}${moveLabel}${rcLabel}`);
           } else {
-            setHandStatus(`ÍNDICE: DOBLADO${zoomLabel}${moveLabel}`);
+            setHandStatus(`ÍNDICE: DOBLADO${zoomLabel}${moveLabel}${rcLabel}`);
           }
           drawHandLandmarksForEye(ctxLeft, canvasLeft, viewports[0], videoLeft, multiLandmarks);
           drawHandLandmarksForEye(ctxRight, canvasRight, viewports[1], videoRight, multiLandmarks);
@@ -995,6 +1091,7 @@
       vrStage.classList.toggle("flipped");
       typedText = "";
       indexTouchActive = false;
+      wasPointingWithIndex = false;
       closeAppFrame();
       syncPreviews();
       clearHandCanvas();
@@ -1106,6 +1203,7 @@
       handDetectionEnabled = !handDetectionEnabled;
       if (!handDetectionEnabled) {
         indexTouchActive = false;
+        wasPointingWithIndex = false;
         clearHandCanvas();
       }
       syncModeButtons();
