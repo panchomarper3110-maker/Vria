@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Inicio Vria 1.0</title>
+  <title>Vria VR - Botón CLICK</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -315,6 +315,17 @@
       border-color: rgba(37, 244, 238, 0.85);
     }
 
+    .btn-click-accion {
+      position: absolute;
+      bottom: 38px;
+      left: 14px;
+      width: 44px;
+      height: 22px;
+      font-size: 6.8px;
+      background: #2563eb;
+      border-color: rgba(147, 197, 253, 0.85);
+    }
+
     .btn-cerrar-app {
       position: absolute;
       bottom: 12px;
@@ -467,6 +478,7 @@
             <span>TIKTOK</span>
           </button>
         </div>
+        <button class="vr-btn btn-click-accion js-click-accion" type="button">CLICK</button>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard js-keyboard">
@@ -531,6 +543,7 @@
             <span>TIKTOK</span>
           </button>
         </div>
+        <button class="vr-btn btn-click-accion js-click-accion" type="button">CLICK</button>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard js-keyboard">
@@ -596,6 +609,7 @@
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
+    const btnsClickAccion = document.querySelectorAll(".js-click-accion");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
     const fallbackBanners = document.querySelectorAll(".js-fallback-banner");
     const fallbackTexts = document.querySelectorAll(".js-fallback-text");
@@ -739,6 +753,50 @@
       );
     }
 
+    function dispatchTapAtPoint(screenX, screenY) {
+      const targetEl = document.elementFromPoint(screenX, screenY);
+      if (!targetEl) return;
+      const leftClickOpts = {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        buttons: 1,
+        clientX: screenX,
+        clientY: screenY
+      };
+      if (typeof window.PointerEvent === "function") {
+        targetEl.dispatchEvent(new PointerEvent("pointerdown", { ...leftClickOpts, pointerId: 1, pointerType: "mouse" }));
+      }
+      targetEl.dispatchEvent(new MouseEvent("mousedown", leftClickOpts));
+      if (typeof window.PointerEvent === "function") {
+        targetEl.dispatchEvent(new PointerEvent("pointerup", { ...leftClickOpts, buttons: 0, pointerId: 1, pointerType: "mouse" }));
+      }
+      targetEl.dispatchEvent(new MouseEvent("mouseup", { ...leftClickOpts, buttons: 0 }));
+      targetEl.dispatchEvent(new MouseEvent("click", { ...leftClickOpts, buttons: 0 }));
+    }
+
+    // Dispara un toque rápido (saltar en juegos, anuncios, etc.) desde el botón CLICK
+    function triggerQuickActionClick(sourceBtnEl) {
+      let targetX = window.innerWidth / 2;
+      let targetY = window.innerHeight / 2;
+
+      if (lastHandIndexPos) {
+        targetX = lastHandIndexPos.x;
+        targetY = lastHandIndexPos.y;
+      } else if (sourceBtnEl) {
+        const panel = sourceBtnEl.closest(".eye-panel");
+        const vp = panel ? panel.querySelector(".js-viewport") : viewports[0];
+        if (vp) {
+          const rect = vp.getBoundingClientRect();
+          targetX = rect.left + rect.width * 0.5;
+          targetY = rect.top + rect.height * 0.5;
+        }
+      }
+
+      dispatchTapAtPoint(targetX, targetY);
+      setHandStatus("CLICK: SALTADO / TOQUE");
+    }
+
     function triggerPrimaryTapAtPoint(screenX, screenY) {
       const now = performance.now();
       if (now - lastCycleTriggerTime < 650) return false;
@@ -748,26 +806,7 @@
       const hitBtn = triggerButtonAtPoint(screenX, screenY);
       if (hitBtn) return true;
 
-      const targetEl = document.elementFromPoint(screenX, screenY);
-      if (targetEl) {
-        const leftClickOpts = {
-          bubbles: true,
-          cancelable: true,
-          button: 0,
-          buttons: 1,
-          clientX: screenX,
-          clientY: screenY
-        };
-        if (typeof window.PointerEvent === "function") {
-          targetEl.dispatchEvent(new PointerEvent("pointerdown", { ...leftClickOpts, pointerId: 1, pointerType: "mouse" }));
-        }
-        targetEl.dispatchEvent(new MouseEvent("mousedown", leftClickOpts));
-        if (typeof window.PointerEvent === "function") {
-          targetEl.dispatchEvent(new PointerEvent("pointerup", { ...leftClickOpts, buttons: 0, pointerId: 1, pointerType: "mouse" }));
-        }
-        targetEl.dispatchEvent(new MouseEvent("mouseup", { ...leftClickOpts, buttons: 0 }));
-        targetEl.dispatchEvent(new MouseEvent("click", { ...leftClickOpts, buttons: 0 }));
-      }
+      dispatchTapAtPoint(screenX, screenY);
       return true;
     }
 
@@ -1362,6 +1401,10 @@
     btnsTiktok.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       openAppInViewport("tiktok");
+    }));
+    btnsClickAccion.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      triggerQuickActionClick(b);
     }));
     btnsAbrirFuera.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
