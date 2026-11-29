@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Play Store</title>
+  <title>Vria VR - Carga de Apps</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -120,7 +120,7 @@
     .app-embed {
       z-index: 10;
       border: none;
-      background: #09090b;
+      background: #111827;
       display: none;
     }
 
@@ -132,31 +132,33 @@
     .app-fallback-banner {
       position: absolute;
       left: 50%;
-      top: 44px;
+      top: 42px;
       transform: translateX(-50%);
       z-index: 24;
       display: none;
+      flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 3px 6px;
+      gap: 3px;
+      padding: 4px 7px;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      font-size: 6.5px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      font-size: 6.2px;
       color: #fde68a;
       pointer-events: auto;
-      max-width: 86%;
+      max-width: 90%;
+      text-align: center;
     }
 
     .app-fallback-banner.visible {
-      display: inline-flex;
+      display: flex;
     }
 
     .btn-abrir-fuera {
-      padding: 2px 6px;
+      padding: 2.5px 7px;
       border-radius: 7px;
-      border: 1px solid rgba(134, 239, 172, 0.8);
-      background: #15803d;
+      border: 1px solid rgba(134, 239, 172, 0.9);
+      background: #16a34a;
       color: #fff;
       font-size: 6.2px;
       font-weight: 700;
@@ -346,7 +348,7 @@
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      top: 66px;
+      top: 68px;
       transform: translateX(-50%);
       z-index: 26;
       display: none;
@@ -438,7 +440,7 @@
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-fallback-banner js-fallback-banner">
-          <span class="js-fallback-text">¿Bloqueado?</span>
+          <span class="js-fallback-text">¿No carga en el marco?</span>
           <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
         </div>
         <div class="app-list-menu">
@@ -510,7 +512,7 @@
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-fallback-banner js-fallback-banner">
-          <span class="js-fallback-text">¿Bloqueado?</span>
+          <span class="js-fallback-text">¿No carga en el marco?</span>
           <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
         </div>
         <div class="app-list-menu">
@@ -826,6 +828,62 @@
 </html>`;
     }
 
+    function buildFallbackCardHtml(appName, queryText, externalUrl) {
+      const titleMap = {
+        roblox: "ROBLOX",
+        youtube: "YOUTUBE",
+        google: "GOOGLE",
+        tiktok: "TIKTOK",
+        playstore: "PLAY STORE"
+      };
+      const title = titleMap[appName] || appName.toUpperCase();
+      const safeQuery = queryText ? `Búsqueda: "${queryText}"` : "Listo para abrir";
+      return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px;
+      text-align: center;
+    }
+    .badge { font-size: 11px; font-weight: 800; color: #38bdf8; }
+    .sub { font-size: 9px; color: #cbd5e1; max-width: 90%; word-break: break-word; }
+    .hint { font-size: 8.5px; color: #fde68a; }
+    a {
+      margin-top: 4px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="badge">${title}</div>
+  <div class="sub">${safeQuery}</div>
+  <div class="hint">Si la página bloquea el visor VR, usa ABRIR FUERA o el botón verde.</div>
+  <a href="${externalUrl}" target="_blank" rel="noopener noreferrer">ABRIR ${title}</a>
+</body>
+</html>`;
+    }
+
     function getExternalAppUrl(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
@@ -852,31 +910,24 @@
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
+      const extUrl = getExternalAppUrl(appName);
       currentAppName = appName;
       appBoxOpen = true;
       moveModeEnabled = false;
       resetDualEyeTransform();
 
       const labelMap = {
-        roblox: "ROBLOX (puede bloquear marco)",
+        roblox: "ROBLOX suele bloquear el marco",
         youtube: "YOUTUBE",
         google: "GOOGLE",
-        tiktok: "TIKTOK (puede bloquear marco)",
-        playstore: "PLAY STORE (puede bloquear marco)"
+        tiktok: "TIKTOK suele bloquear el marco",
+        playstore: "PLAY STORE suele bloquear el marco"
       };
       fallbackTexts.forEach((el) => {
         el.textContent = labelMap[appName] || appName.toUpperCase();
       });
 
-      if (appName === "roblox") {
-        const robloxUrl = rawQuery
-          ? `https://www.roblox.com/discover/?keyword=${q}`
-          : "https://www.roblox.com/home";
-        appEmbeds.forEach((frame) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = robloxUrl;
-        });
-      } else if (appName === "google") {
+      if (appName === "google") {
         const googleEmbedUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${q}`
           : "https://www.google.com/webhp?igu=1";
@@ -884,17 +935,13 @@
           frame.removeAttribute("srcdoc");
           frame.src = googleEmbedUrl;
         });
-      } else if (appName === "playstore") {
-        const playStoreUrl = rawQuery
-          ? `https://play.google.com/store/search?q=${q}&c=apps`
-          : "https://play.google.com/store";
-        appEmbeds.forEach((frame) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = playStoreUrl;
-        });
       } else if (appName === "youtube") {
-        const leftYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
-        const rightYtUrl = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
+        const leftYtUrl = rawQuery
+          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`
+          : `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
+        const rightYtUrl = rawQuery
+          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&mute=1&playsinline=1`
+          : `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1&rel=0`;
         appEmbeds.forEach((frame, idx) => {
           frame.removeAttribute("srcdoc");
           frame.src = idx === 0 ? leftYtUrl : rightYtUrl;
@@ -904,6 +951,12 @@
         appEmbeds.forEach((frame) => {
           frame.src = "about:blank";
           frame.srcdoc = ttDoc;
+        });
+      } else {
+        const cardDoc = buildFallbackCardHtml(appName, rawQuery, extUrl);
+        appEmbeds.forEach((frame) => {
+          frame.src = "about:blank";
+          frame.srcdoc = cardDoc;
         });
       }
 
