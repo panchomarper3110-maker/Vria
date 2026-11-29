@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#000000" />
-  <title>Vria VR</title>
+  <title>Vria VR - Código Maestro</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -44,6 +44,11 @@
       right: 14px;
     }
 
+    .bottom-left {
+      bottom: 14px;
+      left: 14px;
+    }
+
     .bottom-right {
       bottom: 14px;
       right: 14px;
@@ -76,6 +81,15 @@
     .corner-btn.active-mode {
       background: rgba(16, 163, 127, 0.95);
       border-color: #00ffcc;
+    }
+
+    .corner-btn.yt-btn {
+      background: rgba(220, 20, 20, 0.94);
+    }
+
+    .corner-btn.gg-btn {
+      background: rgba(240, 244, 248, 0.95);
+      color: #1a73e8;
     }
 
     .sbs-container {
@@ -189,6 +203,11 @@
     <button id="btnHands" class="corner-btn secondary" type="button">MANOS</button>
   </div>
 
+  <div class="corner-group bottom-left">
+    <button id="btnYouTube" class="corner-btn yt-btn" type="button">YOUTUBE</button>
+    <button id="btnGoogle" class="corner-btn gg-btn" type="button">GOOGLE</button>
+  </div>
+
   <div class="corner-group bottom-right">
     <button id="btnKeyboard" class="corner-btn secondary" type="button">TECLADO</button>
   </div>
@@ -213,6 +232,8 @@
     const btnCamera = document.getElementById("btnCamera");
     const btnResetOrder = document.getElementById("btnResetOrder");
     const btnHands = document.getElementById("btnHands");
+    const btnYouTube = document.getElementById("btnYouTube");
+    const btnGoogle = document.getElementById("btnGoogle");
     const btnKeyboard = document.getElementById("btnKeyboard");
     const sbsContainer = document.querySelector(".sbs-container");
     const handKeyboard = document.getElementById("handKeyboard");
@@ -241,8 +262,10 @@
       "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P",
       "A", "S", "D", "F", "G", "H", "J", "K", "L", "⌫",
       "Z", "X", "C", "V", "B", "N", "M", "ESPACIO", "LIMPIAR", "",
-      { label: "CÁMARA", action: "camera", span: 5, isAction: true },
-      { label: "REINICIAR", action: "reset", span: 5, isAction: true }
+      { label: "YOUTUBE", action: "youtube", span: 2, isAction: true },
+      { label: "GOOGLE", action: "google", span: 2, isAction: true },
+      { label: "CÁMARA", action: "camera", span: 3, isAction: true },
+      { label: "REINICIAR", action: "reset", span: 3, isAction: true }
     ];
 
     const HAND_CONNECTIONS = [
@@ -253,6 +276,10 @@
       [13, 17], [17, 18], [18, 19], [19, 20],
       [0, 17]
     ];
+
+    function openShortcut(url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
 
     function renderTypedText() {
       typedOutput.textContent = typedText;
@@ -287,6 +314,10 @@
           startCamera();
         } else if (keyData.action === "reset") {
           reorderAndReset();
+        } else if (keyData.action === "youtube") {
+          openShortcut("https://www.youtube.com");
+        } else if (keyData.action === "google") {
+          openShortcut("https://www.google.com");
         }
         return;
       }
@@ -469,6 +500,8 @@
 
     btnCamera.addEventListener("click", startCamera);
     btnResetOrder.addEventListener("click", reorderAndReset);
+    btnYouTube.addEventListener("click", () => openShortcut("https://www.youtube.com"));
+    btnGoogle.addEventListener("click", () => openShortcut("https://www.google.com"));
 
     btnHands.addEventListener("click", () => {
       handDetectionEnabled = !handDetectionEnabled;
