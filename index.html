@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Dedo + Línea Blanca + Dibujos de Mano</title>
+  <title>Vria VR - Roblox en Ambos Ojos</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -487,7 +487,6 @@
 
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
     const TT_DEFAULT_ID = "7234000000000000001";
-    // 3/4 de una regla de 30 cm = 22.5 cm -> en CSS px (96 px/in, 2.54 cm/in)
     const RULER_30CM_3_4_CM = (30 * 3) / 4;
     const RULER_30CM_3_4_PX = (RULER_30CM_3_4_CM / 2.54) * 96;
 
@@ -695,14 +694,7 @@
 </html>`;
     }
 
-    function openRobloxExternal() {
-      const q = encodeURIComponent(typedText.trim());
-      const url = q
-        ? `https://www.roblox.com/discover/?keyword=${q}`
-        : "https://www.roblox.com/home";
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-
+    // Abre la misma app en ambos ojos (izquierdo y derecho), incluyendo ROBLOX
     function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
@@ -710,7 +702,18 @@
       moveModeEnabled = false;
       resetDualEyeTransform();
 
-      if (appName === "google") {
+      if (appName === "roblox") {
+        const robloxUrl = rawQuery
+          ? `https://www.roblox.com/discover/?keyword=${q}`
+          : "https://www.roblox.com/home";
+        appEmbeds.forEach((frame) => {
+          frame.removeAttribute("srcdoc");
+          frame.src = "about:blank";
+          setTimeout(() => {
+            frame.src = robloxUrl;
+          }, 35);
+        });
+      } else if (appName === "google") {
         const googleEmbedUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${q}`
           : "https://www.google.com/webhp?igu=1";
@@ -894,7 +897,6 @@
         ? { screenX: lineGeom.tipScreenX, screenY: lineGeom.tipScreenY }
         : mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft);
 
-      // Ciclo abrir y cerrar la mano 1 vez: cerrada -> abierta -> cerrada = clic izquierdo
       if (handClosed) {
         if (sawClosedHand && sawOpenedAfterClose) {
           triggerPrimaryTapAtPoint(pointerPoint.screenX, pointerPoint.screenY);
@@ -919,7 +921,6 @@
 
       updateTwoHandZoom(landmarksList);
 
-      // Uso directo con el dedo índice apuntando a botones o desplazando en MOVER
       for (const landmarks of extendedHands) {
         const indexTip = landmarks[8];
         if (!indexTip) continue;
@@ -956,7 +957,6 @@
         const canTouch = isIndexFingerExtended(landmarks);
         const handClosed = isHandClosed(landmarks);
 
-        // Dibujos de esqueleto y articulaciones de la mano
         ctx.strokeStyle = handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#94a3b8");
         ctx.lineWidth = 2.5;
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
@@ -971,25 +971,33 @@
           ctx.stroke();
         }
 
-        ctx.fillStyle = handClosed ? "#38bdf8" : (canTouch ? "#facc15" : "#cbd5e1");
         landmarks.forEach((pt, idx) => {
           const m = mapNormalizedPointToViewport(pt, viewportEl, videoEl);
+          const px = m.screenX - canvasRect.left;
+          const py = m.screenY - canvasRect.top;
+          const radius = idx === 8 ? 8.5 : 5;
+
+          ctx.save();
+          ctx.fillStyle = idx === 8 ? "#fde047" : (handClosed ? "#38bdf8" : (canTouch ? "#22c55e" : "#ffffff"));
+          ctx.strokeStyle = "#09090b";
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(m.screenX - canvasRect.left, m.screenY - canvasRect.top, idx === 8 ? 8 : 4, 0, Math.PI * 2);
+          ctx.arc(px, py, radius, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
+          ctx.restore();
         });
 
         const tip = landmarks[8];
         if (tip) {
           const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
-          ctx.strokeStyle = canTouch ? "#22c55e" : "#94a3b8";
+          ctx.strokeStyle = canTouch ? "#22c55e" : "#ffffff";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 14, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Línea blanca de 3/4 de regla de 30 cm saliendo hacia afuera
         const geom = getWhitePointerLineGeometry(landmarks, viewportEl, videoEl);
         if (geom) {
           const x1 = geom.startScreenX - canvasRect.left;
@@ -1268,7 +1276,7 @@
     }));
     btnsRoblox.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openRobloxExternal();
+      openAppInViewport("roblox");
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
