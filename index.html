@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Toque con Dedo Índice Extendido</title>
+  <title>Vria VR - Manos Alineadas y Menú de Inicio</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -77,7 +77,7 @@
       pointer-events: none;
     }
 
-    .app-embed, .app-fallback, .sync-touch-layer {
+    .app-embed, .app-home-menu, .sync-touch-layer {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -96,41 +96,53 @@
       pointer-events: auto;
     }
 
-    .app-fallback {
+    /* Menú de inicio dentro del cuadro de apps */
+    .app-home-menu {
       z-index: 11;
       display: none;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-end;
-      gap: 4px;
-      padding: 8px 10px 44px;
-      background: rgba(9, 9, 11, 0.72);
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 12px 42px;
+      background: rgba(9, 9, 11, 0.88);
       text-align: center;
-      pointer-events: none;
+      pointer-events: auto;
     }
 
-    .app-fallback.visible {
+    .app-home-menu.visible {
       display: flex;
     }
 
-    .app-fallback .fallback-actions {
+    .home-menu-title {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #f8fafc;
+    }
+
+    .home-menu-query {
+      font-size: 7.5px;
+      color: #86efac;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .home-menu-grid {
       display: flex;
       gap: 4px;
       flex-wrap: wrap;
       justify-content: center;
-      pointer-events: auto;
-    }
-
-    .fallback-title {
-      font-size: 9.5px;
-      font-weight: 800;
-      color: #f8fafc;
-    }
-
-    .fallback-sub {
-      font-size: 7.5px;
-      color: #e2e8f0;
       max-width: 240px;
+    }
+
+    .home-chip-btn {
+      padding: 4px 7px;
+      height: 22px;
+      font-size: 6.8px;
+      border-radius: 10px;
     }
 
     .sync-touch-layer {
@@ -278,19 +290,6 @@
       display: inline-flex;
     }
 
-    .btn-abrir-directo, .btn-reintentar-app {
-      padding: 3px 8px;
-      height: 22px;
-      font-size: 6.8px;
-      background: #2563eb;
-      border-color: rgba(147, 197, 253, 0.8);
-    }
-
-    .btn-reintentar-app {
-      background: #0f766e;
-      border-color: rgba(94, 234, 212, 0.8);
-    }
-
     .active-mode {
       background: #16a34a !important;
       color: #fff !important;
@@ -373,16 +372,20 @@
 <body>
   <div id="vrStage" class="vr-stage">
     <div class="eye-panel" data-eye="left">
-      <div class="eye-viewport">
+      <div class="eye-viewport js-viewport">
         <video id="videoLeft" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
-          <div class="app-fallback js-app-fallback">
-            <div class="fallback-title js-fallback-title">APP</div>
-            <div class="fallback-sub js-fallback-sub">Reproductor VR activo.</div>
-            <div class="fallback-actions">
-              <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">SIGUIENTE / MODO</button>
-              <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+          <div class="app-home-menu js-app-home-menu">
+            <div class="home-menu-title js-home-menu-title">MENÚ DE INICIO</div>
+            <div class="home-menu-query js-home-menu-query">Texto: (vacío)</div>
+            <div class="home-menu-grid">
+              <button class="vr-btn home-chip-btn js-menu-yt-1" type="button">YT VIDEO 1</button>
+              <button class="vr-btn home-chip-btn js-menu-yt-2" type="button">YT VIDEO 2</button>
+              <button class="vr-btn home-chip-btn js-menu-yt-buscar" type="button">YT BUSCAR</button>
+              <button class="vr-btn home-chip-btn js-menu-google" type="button">GOOGLE</button>
+              <button class="vr-btn home-chip-btn js-menu-tiktok-1" type="button">TIKTOK 1</button>
+              <button class="vr-btn home-chip-btn js-menu-tiktok-2" type="button">TIKTOK 2</button>
             </div>
           </div>
           <div class="sync-touch-layer js-sync-layer"></div>
@@ -407,16 +410,20 @@
     </div>
 
     <div class="eye-panel" data-eye="right">
-      <div class="eye-viewport">
+      <div class="eye-viewport js-viewport">
         <video id="videoRight" autoplay playsinline muted></video>
         <div class="zoomable-layer js-zoomable-layer">
           <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
-          <div class="app-fallback js-app-fallback">
-            <div class="fallback-title js-fallback-title">APP</div>
-            <div class="fallback-sub js-fallback-sub">Reproductor VR activo.</div>
-            <div class="fallback-actions">
-              <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">SIGUIENTE / MODO</button>
-              <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+          <div class="app-home-menu js-app-home-menu">
+            <div class="home-menu-title js-home-menu-title">MENÚ DE INICIO</div>
+            <div class="home-menu-query js-home-menu-query">Texto: (vacío)</div>
+            <div class="home-menu-grid">
+              <button class="vr-btn home-chip-btn js-menu-yt-1" type="button">YT VIDEO 1</button>
+              <button class="vr-btn home-chip-btn js-menu-yt-2" type="button">YT VIDEO 2</button>
+              <button class="vr-btn home-chip-btn js-menu-yt-buscar" type="button">YT BUSCAR</button>
+              <button class="vr-btn home-chip-btn js-menu-google" type="button">GOOGLE</button>
+              <button class="vr-btn home-chip-btn js-menu-tiktok-1" type="button">TIKTOK 1</button>
+              <button class="vr-btn home-chip-btn js-menu-tiktok-2" type="button">TIKTOK 2</button>
             </div>
           </div>
           <div class="sync-touch-layer js-sync-layer"></div>
@@ -451,11 +458,10 @@
     let handsReady = false;
     let isSendingFrame = false;
     let typedText = "";
-    let embeddedAppActive = false;
-    let fallbackVisible = false;
+    let appBoxOpen = false;
+    let playerVisible = false;
+    let homeMenuVisible = false;
     let currentAppName = "";
-    let appSubMode = 0;
-    let currentDirectUrl = "https://www.google.com";
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -481,6 +487,7 @@
     const ctxLeft = canvasLeft.getContext("2d");
     const ctxRight = canvasRight.getContext("2d");
 
+    const viewports = document.querySelectorAll(".js-viewport");
     const zoomableLayers = document.querySelectorAll(".js-zoomable-layer");
     const btnsCamara = document.querySelectorAll(".js-camara");
     const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
@@ -490,12 +497,16 @@
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
-    const btnsAbrirDirecto = document.querySelectorAll(".js-abrir-directo");
-    const btnsReintentarApp = document.querySelectorAll(".js-reintentar-app");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
-    const appFallbacks = document.querySelectorAll(".js-app-fallback");
-    const fallbackTitles = document.querySelectorAll(".js-fallback-title");
-    const fallbackSubs = document.querySelectorAll(".js-fallback-sub");
+    const appHomeMenus = document.querySelectorAll(".js-app-home-menu");
+    const homeMenuTitles = document.querySelectorAll(".js-home-menu-title");
+    const homeMenuQueries = document.querySelectorAll(".js-home-menu-query");
+    const btnsMenuYt1 = document.querySelectorAll(".js-menu-yt-1");
+    const btnsMenuYt2 = document.querySelectorAll(".js-menu-yt-2");
+    const btnsMenuYtBuscar = document.querySelectorAll(".js-menu-yt-buscar");
+    const btnsMenuGoogle = document.querySelectorAll(".js-menu-google");
+    const btnsMenuTiktok1 = document.querySelectorAll(".js-menu-tiktok-1");
+    const btnsMenuTiktok2 = document.querySelectorAll(".js-menu-tiktok-2");
     const syncLayers = document.querySelectorAll(".js-sync-layer");
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
@@ -536,10 +547,21 @@
       });
     }
 
+    function syncMenuLabels() {
+      const cleanQ = typedText.trim();
+      homeMenuTitles.forEach((el) => {
+        el.textContent = currentAppName ? `MENÚ DE INICIO • ${currentAppName.toUpperCase()}` : "MENÚ DE INICIO";
+      });
+      homeMenuQueries.forEach((el) => {
+        el.textContent = cleanQ ? `Texto: "${cleanQ}"` : "Texto: (escribe con el teclado o elige)";
+      });
+    }
+
     function syncPreviews() {
       previews.forEach((p) => {
         p.textContent = typedText;
       });
+      syncMenuLabels();
     }
 
     function syncModeButtons() {
@@ -547,10 +569,10 @@
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", embeddedAppActive));
-      appFallbacks.forEach((fb) => fb.classList.toggle("visible", fallbackVisible));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", embeddedAppActive && !keyboardEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", embeddedAppActive));
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen && playerVisible));
+      appHomeMenus.forEach((menu) => menu.classList.toggle("visible", appBoxOpen && homeMenuVisible));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && playerVisible && !keyboardEnabled));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
 
       if (!handDetectionEnabled) {
         setHandStatus("MANOS: OFF");
@@ -596,7 +618,7 @@
       return indexExtended && othersFolded;
     }
 
-    function buildTiktokPlayerHtml(queryText, videoId, directUrl) {
+    function buildTiktokPlayerHtml(queryText, videoId) {
       const cleanQuery = queryText.trim().replace(/</g, "&lt;");
       return `<!DOCTYPE html>
 <html lang="es">
@@ -620,31 +642,21 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 8px;
-      gap: 6px;
+      padding: 6px;
+      gap: 4px;
       text-align: center;
     }
     iframe {
       width: 100%;
-      max-width: 210px;
-      height: 150px;
+      max-width: 215px;
+      height: 155px;
       border: 1px solid rgba(37, 244, 238, 0.45);
-      border-radius: 14px;
+      border-radius: 12px;
       background: #000;
     }
     .bar {
-      font-size: 8px;
+      font-size: 7.5px;
       color: #cbd5e1;
-    }
-    .go {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 12px;
-      background: #fe2c55;
-      color: #fff;
-      font-size: 8px;
-      font-weight: 800;
-      text-decoration: none;
     }
   </style>
 </head>
@@ -652,61 +664,52 @@
   <div class="wrap">
     <iframe src="https://www.tiktok.com/embed/v2/${videoId}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
     <div class="bar">TikTok VR${cleanQuery ? ` • "${cleanQuery}"` : ""}</div>
-    <a class="go" href="${directUrl}" target="_top" rel="noopener">ABRIR TIKTOK</a>
   </div>
 </body>
 </html>`;
     }
 
-    function applyAppModeSource(appName, subModeIndex) {
+    function openHomeMenuInAppBox(appName) {
+      currentAppName = appName;
+      appBoxOpen = true;
+      homeMenuVisible = true;
+      playerVisible = false;
+      resetDualEyeTransform();
+      syncMenuLabels();
+      syncModeButtons();
+    }
+
+    function loadSourceIntoAppBox(sourceType, indexOrQuery) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery || "tendencias");
+      appBoxOpen = true;
+      homeMenuVisible = false;
+      playerVisible = true;
 
-      if (appName === "google") {
-        currentDirectUrl = rawQuery
-          ? `https://www.google.com/search?q=${encodeURIComponent(rawQuery)}`
-          : "https://www.google.com";
+      if (sourceType === "google") {
         const googleEmbedUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${encodeURIComponent(rawQuery)}`
           : "https://www.google.com/webhp?igu=1";
-        fallbackVisible = false;
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = googleEmbedUrl;
         });
-      } else if (appName === "youtube") {
-        const vidId = YT_SAMPLE_VIDEOS[subModeIndex % YT_SAMPLE_VIDEOS.length];
-        const useSearchEmbed = Boolean(rawQuery) && (subModeIndex % 2 === 0);
-        currentDirectUrl = rawQuery
-          ? `https://m.youtube.com/results?search_query=${q}`
-          : `https://m.youtube.com/watch?v=${vidId}`;
-        fallbackVisible = true;
-        fallbackTitles.forEach((el) => {
-          el.textContent = rawQuery ? `YOUTUBE: ${rawQuery}` : `YOUTUBE VR #${(subModeIndex % YT_SAMPLE_VIDEOS.length) + 1}`;
-        });
-        fallbackSubs.forEach((el) => {
-          el.textContent = "Si el video pide abrir externo, toca ABRIR AQUÍ o SIGUIENTE / MODO.";
-        });
-        const ytSrc = useSearchEmbed
-          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`
-          : `https://www.youtube.com/embed/${vidId}?autoplay=1&playsinline=1`;
+      } else if (sourceType === "yt_video") {
+        const vidId = YT_SAMPLE_VIDEOS[(indexOrQuery || 0) % YT_SAMPLE_VIDEOS.length];
+        const ytSrc = `https://www.youtube.com/embed/${vidId}?autoplay=1&playsinline=1`;
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = ytSrc;
         });
-      } else if (appName === "tiktok") {
-        const ttId = TT_SAMPLE_IDS[subModeIndex % TT_SAMPLE_IDS.length];
-        currentDirectUrl = rawQuery
-          ? `https://www.tiktok.com/search?q=${q}`
-          : "https://www.tiktok.com/explore";
-        fallbackVisible = true;
-        fallbackTitles.forEach((el) => {
-          el.textContent = rawQuery ? `TIKTOK: ${rawQuery}` : `TIKTOK VR #${(subModeIndex % TT_SAMPLE_IDS.length) + 1}`;
+      } else if (sourceType === "yt_search") {
+        const ytSrc = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`;
+        appEmbeds.forEach((frame) => {
+          frame.removeAttribute("srcdoc");
+          frame.src = ytSrc;
         });
-        fallbackSubs.forEach((el) => {
-          el.textContent = "Reproductor embebido activo; usa ABRIR AQUÍ para explorar todo TikTok.";
-        });
-        const ttDoc = buildTiktokPlayerHtml(rawQuery, ttId, currentDirectUrl);
+      } else if (sourceType === "tiktok") {
+        const ttId = TT_SAMPLE_IDS[(indexOrQuery || 0) % TT_SAMPLE_IDS.length];
+        const ttDoc = buildTiktokPlayerHtml(rawQuery, ttId);
         appEmbeds.forEach((frame) => {
           frame.src = "about:blank";
           frame.srcdoc = ttDoc;
@@ -716,25 +719,11 @@
       syncModeButtons();
     }
 
-    function openAppDualVR(appName) {
-      currentAppName = appName;
-      appSubMode = 0;
-      resetDualEyeTransform();
-      embeddedAppActive = true;
-      applyAppModeSource(appName, appSubMode);
-    }
-
-    function cycleAppModeOrReload() {
-      if (!currentAppName) return;
-      appSubMode += 1;
-      applyAppModeSource(currentAppName, appSubMode);
-    }
-
     function closeAppFrame() {
-      embeddedAppActive = false;
-      fallbackVisible = false;
+      appBoxOpen = false;
+      homeMenuVisible = false;
+      playerVisible = false;
       currentAppName = "";
-      appSubMode = 0;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
@@ -807,6 +796,28 @@
       return true;
     }
 
+    function mapNormalizedPointToViewport(pt, viewportEl, videoEl) {
+      const vpRect = viewportEl.getBoundingClientRect();
+      const vw = videoEl && videoEl.videoWidth ? videoEl.videoWidth : vpRect.width;
+      const vh = videoEl && videoEl.videoHeight ? videoEl.videoHeight : vpRect.height;
+
+      const rawX = pt.x * vw;
+      const rawY = pt.y * vh;
+
+      const scale = Math.max(vpRect.width / vw, vpRect.height / vh);
+      const renderedW = vw * scale;
+      const renderedH = vh * scale;
+      const offsetX = (vpRect.width - renderedW) / 2;
+      const offsetY = (vpRect.height - renderedH) / 2;
+
+      return {
+        localX: offsetX + rawX * scale,
+        localY: offsetY + rawY * scale,
+        screenX: vpRect.left + offsetX + rawX * scale,
+        screenY: vpRect.top + offsetY + rawY * scale
+      };
+    }
+
     function checkHandTouch(landmarksList) {
       if (!handDetectionEnabled || !landmarksList || !landmarksList.length) {
         indexTouchActive = false;
@@ -826,16 +837,18 @@
 
       updateTwoHandZoom(landmarksList);
 
+      const primaryVp = viewports[0];
       for (const landmarks of extendedHands) {
         const indexTip = landmarks[8];
         if (!indexTip) continue;
 
-        const screenX = indexTip.x * window.innerWidth;
-        const screenY = indexTip.y * window.innerHeight;
+        const mapped = primaryVp
+          ? mapNormalizedPointToViewport(indexTip, primaryVp, videoLeft)
+          : { screenX: indexTip.x * window.innerWidth, screenY: indexTip.y * window.innerHeight };
 
-        const hitBtn = triggerButtonAtPoint(screenX, screenY);
+        const hitBtn = triggerButtonAtPoint(mapped.screenX, mapped.screenY);
 
-        if (!hitBtn && embeddedAppActive && lastHandIndexPos && extendedHands.length === 1) {
+        if (!hitBtn && appBoxOpen && playerVisible && lastHandIndexPos && extendedHands.length === 1) {
           const dx = (indexTip.x - lastHandIndexPos.x) * window.innerWidth;
           const dy = (indexTip.y - lastHandIndexPos.y) * window.innerHeight;
           if (Math.hypot(dx, dy) > 4 && Math.hypot(dx, dy) < 90) {
@@ -848,10 +861,11 @@
       }
     }
 
-    function drawHandLandmarksForEye(ctx, canvas, landmarksList) {
-      const rect = canvas.getBoundingClientRect();
+    function drawHandLandmarksForEye(ctx, canvas, viewportEl, videoEl, landmarksList) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!landmarksList || !landmarksList.length) return;
+      if (!landmarksList || !landmarksList.length || !viewportEl) return;
+
+      const canvasRect = canvas.getBoundingClientRect();
 
       for (const landmarks of landmarksList) {
         const canTouch = isIndexFingerExtended(landmarks);
@@ -861,33 +875,29 @@
           const p1 = landmarks[startIdx];
           const p2 = landmarks[endIdx];
           if (!p1 || !p2) continue;
-          const x1 = p1.x * window.innerWidth - rect.left;
-          const y1 = p1.y * window.innerHeight - rect.top;
-          const x2 = p2.x * window.innerWidth - rect.left;
-          const y2 = p2.y * window.innerHeight - rect.top;
+          const m1 = mapNormalizedPointToViewport(p1, viewportEl, videoEl);
+          const m2 = mapNormalizedPointToViewport(p2, viewportEl, videoEl);
           ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
+          ctx.moveTo(m1.screenX - canvasRect.left, m1.screenY - canvasRect.top);
+          ctx.lineTo(m2.screenX - canvasRect.left, m2.screenY - canvasRect.top);
           ctx.stroke();
         }
 
         ctx.fillStyle = canTouch ? "#facc15" : "#cbd5e1";
         landmarks.forEach((pt, idx) => {
-          const px = pt.x * window.innerWidth - rect.left;
-          const py = pt.y * window.innerHeight - rect.top;
+          const m = mapNormalizedPointToViewport(pt, viewportEl, videoEl);
           ctx.beginPath();
-          ctx.arc(px, py, idx === 8 ? 8 : 4, 0, Math.PI * 2);
+          ctx.arc(m.screenX - canvasRect.left, m.screenY - canvasRect.top, idx === 8 ? 8 : 4, 0, Math.PI * 2);
           ctx.fill();
         });
 
         const tip = landmarks[8];
         if (tip) {
-          const tx = tip.x * window.innerWidth - rect.left;
-          const ty = tip.y * window.innerHeight - rect.top;
+          const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
           ctx.strokeStyle = canTouch ? "#38bdf8" : "#94a3b8";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(tx, ty, 14, 0, Math.PI * 2);
+          ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 14, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -928,8 +938,8 @@
           } else {
             setHandStatus(`ÍNDICE: DOBLADO${zoomLabel}`);
           }
-          drawHandLandmarksForEye(ctxLeft, canvasLeft, multiLandmarks);
-          drawHandLandmarksForEye(ctxRight, canvasRight, multiLandmarks);
+          drawHandLandmarksForEye(ctxLeft, canvasLeft, viewports[0], videoLeft, multiLandmarks);
+          drawHandLandmarksForEye(ctxRight, canvasRight, viewports[1], videoRight, multiLandmarks);
           checkHandTouch(multiLandmarks);
         });
       } catch (e) {
@@ -1087,7 +1097,7 @@
         ytSearchBtn.textContent = "IR YT";
         ytSearchBtn.addEventListener("click", () => {
           flashTouch(ytSearchBtn);
-          openAppDualVR("youtube");
+          loadSourceIntoAppBox(typedText.trim() ? "yt_search" : "yt_video", 0);
         });
 
         const goSearchBtn = document.createElement("button");
@@ -1096,7 +1106,7 @@
         goSearchBtn.textContent = "BUSCAR";
         goSearchBtn.addEventListener("click", () => {
           flashTouch(goSearchBtn);
-          openAppDualVR("google");
+          loadSourceIntoAppBox("google", 0);
         });
 
         bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
@@ -1128,27 +1138,44 @@
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppDualVR("youtube");
+      openHomeMenuInAppBox("youtube");
     }));
     btnsGoogle.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppDualVR("google");
+      openHomeMenuInAppBox("google");
     }));
     btnsTiktok.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppDualVR("tiktok");
+      openHomeMenuInAppBox("tiktok");
     }));
     btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       closeAppFrame();
     }));
-    btnsReintentarApp.forEach((b) => b.addEventListener("click", () => {
+
+    btnsMenuYt1.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      cycleAppModeOrReload();
+      loadSourceIntoAppBox("yt_video", 0);
     }));
-    btnsAbrirDirecto.forEach((b) => b.addEventListener("click", () => {
+    btnsMenuYt2.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      window.location.assign(currentDirectUrl);
+      loadSourceIntoAppBox("yt_video", 1);
+    }));
+    btnsMenuYtBuscar.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      loadSourceIntoAppBox("yt_search", 0);
+    }));
+    btnsMenuGoogle.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      loadSourceIntoAppBox("google", 0);
+    }));
+    btnsMenuTiktok1.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      loadSourceIntoAppBox("tiktok", 0);
+    }));
+    btnsMenuTiktok2.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      loadSourceIntoAppBox("tiktok", 1);
     }));
 
     window.addEventListener("resize", syncCanvasSize);
