@@ -453,42 +453,27 @@
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
     }
 
-    function openAppSmart(appName) {
-      const q = encodeURIComponent(typedText.trim());
+    function openAppDualVR(appName) {
+      const rawQuery = typedText.trim();
+      const q = encodeURIComponent(rawQuery || "tendencias");
       resetDualEyeTransform();
+      embeddedAppActive = true;
 
+      let targetUrl = "https://www.google.com/webhp?igu=1";
       if (appName === "google") {
-        const googleUrl = q
-          ? `https://www.google.com/search?igu=1&q=${q}`
+        targetUrl = rawQuery
+          ? `https://www.google.com/search?igu=1&q=${encodeURIComponent(rawQuery)}`
           : "https://www.google.com/webhp?igu=1";
-        embeddedAppActive = true;
-        appEmbeds.forEach((frame) => {
-          frame.src = googleUrl;
-        });
-        syncModeButtons();
-        return;
+      } else if (appName === "youtube") {
+        targetUrl = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1`;
+      } else if (appName === "tiktok") {
+        targetUrl = `https://www.google.com/search?igu=1&q=${encodeURIComponent("tiktok " + (rawQuery || "videos"))}`;
       }
 
-      if (appName === "youtube") {
-        if (q) {
-          embeddedAppActive = true;
-          const ytEmbed = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1`;
-          appEmbeds.forEach((frame) => {
-            frame.src = ytEmbed;
-          });
-          syncModeButtons();
-        } else {
-          window.location.assign("https://m.youtube.com");
-        }
-        return;
-      }
-
-      if (appName === "tiktok") {
-        const ttUrl = q
-          ? `https://www.tiktok.com/search?q=${q}`
-          : "https://www.tiktok.com";
-        window.location.assign(ttUrl);
-      }
+      appEmbeds.forEach((frame) => {
+        frame.src = targetUrl;
+      });
+      syncModeButtons();
     }
 
     function closeAppFrame() {
@@ -750,7 +735,7 @@
         ytSearchBtn.textContent = "IR YT";
         ytSearchBtn.addEventListener("click", () => {
           flashTouch(ytSearchBtn);
-          openAppSmart("youtube");
+          openAppDualVR("youtube");
         });
 
         const goSearchBtn = document.createElement("button");
@@ -759,7 +744,7 @@
         goSearchBtn.textContent = "BUSCAR";
         goSearchBtn.addEventListener("click", () => {
           flashTouch(goSearchBtn);
-          openAppSmart("google");
+          openAppDualVR("google");
         });
 
         bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
@@ -788,15 +773,15 @@
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppSmart("youtube");
+      openAppDualVR("youtube");
     }));
     btnsGoogle.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppSmart("google");
+      openAppDualVR("google");
     }));
     btnsTiktok.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openAppSmart("tiktok");
+      openAppDualVR("tiktok");
     }));
     btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
