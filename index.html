@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Base Limpia</title>
+  <title>Vria VR - Botón Roblox Arriba de YouTube</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -202,14 +202,14 @@
       z-index: 22;
       display: flex;
       flex-direction: column;
-      gap: 2.5px;
+      gap: 2px;
       pointer-events: none;
     }
 
     .app-list-btn {
       width: 78px;
-      height: 19px;
-      font-size: 6.5px;
+      height: 18px;
+      font-size: 6.3px;
       border-radius: 9px;
       gap: 4px;
       padding: 0 6px;
@@ -217,9 +217,15 @@
     }
 
     .app-logo-svg {
-      width: 11px;
-      height: 11px;
+      width: 10.5px;
+      height: 10.5px;
       flex-shrink: 0;
+    }
+
+    .btn-roblox {
+      background: #18181b;
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.75);
     }
 
     .btn-youtube {
@@ -352,6 +358,13 @@
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
+          <button class="app-list-btn btn-roblox js-roblox" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-12 12 12)" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+              <rect x="10.2" y="10.2" width="3.6" height="3.6" transform="rotate(-12 12 12)" fill="#ffffff"/>
+            </svg>
+            <span>ROBLOX</span>
+          </button>
           <button class="app-list-btn btn-youtube js-youtube" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
@@ -401,6 +414,13 @@
         <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
+          <button class="app-list-btn btn-roblox js-roblox" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-12 12 12)" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+              <rect x="10.2" y="10.2" width="3.6" height="3.6" transform="rotate(-12 12 12)" fill="#ffffff"/>
+            </svg>
+            <span>ROBLOX</span>
+          </button>
           <button class="app-list-btn btn-youtube js-youtube" type="button">
             <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
@@ -479,6 +499,7 @@
     const btnsManos = document.querySelectorAll(".js-manos");
     const btnsTeclado = document.querySelectorAll(".js-teclado");
     const btnsMover = document.querySelectorAll(".js-mover");
+    const btnsRoblox = document.querySelectorAll(".js-roblox");
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
@@ -619,6 +640,14 @@
   <iframe src="https://www.tiktok.com/embed/v2/${videoId}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
 </body>
 </html>`;
+    }
+
+    function openRobloxExternal() {
+      const q = encodeURIComponent(typedText.trim());
+      const url = q
+        ? `https://www.roblox.com/discover/?keyword=${q}`
+        : "https://www.roblox.com/home";
+      window.open(url, "_blank", "noopener,noreferrer");
     }
 
     function openAppInViewport(appName) {
@@ -1083,6 +1112,10 @@
       flashTouch(b);
       keyboardEnabled = !keyboardEnabled;
       syncModeButtons();
+    }));
+    btnsRoblox.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      openRobloxExternal();
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
