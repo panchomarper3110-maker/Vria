@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Sin Anuncio en un Ojo y Video en Otro</title>
+  <title>Vria VR - YouTube Arreglado</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -92,7 +92,6 @@
       pointer-events: auto;
     }
 
-    /* Un solo reproductor de YouTube en la pantalla central para evitar anuncio vs video entre ojos */
     .single-yt-box {
       position: fixed;
       top: 44px;
@@ -369,7 +368,6 @@
 </head>
 <body>
   <div id="vrStage" class="vr-stage">
-    <!-- Reproductor único de YouTube para evitar que en un ojo salga anuncio y en el otro video -->
     <div id="singleYtBox" class="single-yt-box">
       <iframe id="singleYtFrame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
     </div>
@@ -706,7 +704,7 @@
         singleYtFrame.src = "about:blank";
         setTimeout(() => {
           singleYtFrame.src = `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0`;
-        }, 35);
+        }, 40);
       } else if (appName === "google") {
         singleYtFrame.src = "about:blank";
         const googleEmbedUrl = rawQuery
@@ -717,7 +715,7 @@
           frame.src = "about:blank";
           setTimeout(() => {
             frame.src = googleEmbedUrl;
-          }, 35);
+          }, 40);
         });
       } else if (appName === "tiktok") {
         singleYtFrame.src = "about:blank";
@@ -727,7 +725,7 @@
           frame.srcdoc = "";
           setTimeout(() => {
             frame.srcdoc = ttDoc;
-          }, 35);
+          }, 40);
         });
       }
 
