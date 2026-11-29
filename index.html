@@ -1,245 +1,536 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<meta name="theme-color" content="#000000" />
-<title>Cámara SBS</title>
-<style>
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>Vria VR - Código Maestro</title>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-  html, body {
-    width: 100%;
-    height: 100%;
-    background: #000000;
-    color: #ffffff;
-    font-family: system-ui, -apple-system, Roboto, sans-serif;
-    overflow: hidden;
-    user-select: none;
-  }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      overflow: hidden;
+    }
 
-  .app {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    background: #000000;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    justify-items: center;
-    padding: 8px;
-    gap: 10px;
-  }
+    .corner-group {
+      position: fixed;
+      z-index: 20;
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+    }
 
-  .cam-btn {
-    position: fixed;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 40;
-    background: #ffffff;
-    color: #000000;
-    border: 2px solid #ffffff;
-    border-radius: 999px;
-    padding: 9px 22px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
+    .corner-group button {
+      pointer-events: auto;
+    }
 
-  .half {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
+    .top-left {
+      top: 14px;
+      left: 14px;
+    }
 
-  .sq-circle {
-    position: relative;
-    width: 300px;
-    height: 300px;
-    border-radius: 72px;
-    border: 1px solid #2e2e2e;
-    background: #070707;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
+    .top-right {
+      top: 14px;
+      right: 14px;
+    }
 
-  video.feed {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: none;
-  }
+    .bottom-left {
+      bottom: 14px;
+      left: 14px;
+    }
 
-  video.feed.active {
-    display: block;
-  }
+    .bottom-right {
+      bottom: 14px;
+      right: 14px;
+    }
 
-  .msg {
-    text-align: center;
-    padding: 12px;
-    color: #b5b5b5;
-    font-size: 12px;
-    line-height: 1.35;
-    max-width: 220px;
-  }
+    /* Botones tipo cuadrado redondeado en esquina */
+    .corner-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      padding: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 1.15;
+      cursor: pointer;
+      color: #ffffff;
+      background: rgba(26, 115, 232, 0.92);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
 
-  .msg strong {
-    display: block;
-    color: #ffffff;
-    font-size: 13px;
-    margin-bottom: 4px;
-  }
-</style>
+    .corner-btn.secondary {
+      background: rgba(35, 35, 42, 0.92);
+    }
+
+    .corner-btn.active-mode {
+      background: rgba(16, 163, 127, 0.95);
+      border-color: #00ffcc;
+    }
+
+    .corner-btn.yt-btn {
+      background: rgba(220, 20, 20, 0.94);
+    }
+
+    .corner-btn.gg-btn {
+      background: rgba(240, 244, 248, 0.95);
+      color: #1a73e8;
+    }
+
+    .sbs-container {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: row;
+    }
+
+    .eye {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    video,
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    canvas {
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hand-keyboard {
+      position: fixed;
+      bottom: 94px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      width: min(92vw, 760px);
+      background: rgba(15, 15, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hand-keyboard.visible {
+      display: flex;
+    }
+
+    .typed-box {
+      width: 100%;
+      min-height: 34px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 15px;
+      color: #00ffcc;
+      word-break: break-word;
+    }
+
+    .keys-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+    }
+
+    .key-btn {
+      border: none;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 10px;
+      background: rgba(55, 55, 65, 0.95);
+      color: #ffffff;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .key-btn.action-key {
+      background: rgba(26, 115, 232, 0.88);
+    }
+
+    .key-btn.hovered {
+      background: rgba(16, 163, 127, 0.95);
+      outline: 2px solid #00ffcc;
+    }
+
+    .key-span-2 {
+      grid-column: span 2;
+    }
+
+    .key-span-3 {
+      grid-column: span 3;
+    }
+
+    .key-span-5 {
+      grid-column: span 5;
+    }
+  </style>
 </head>
 <body>
-<div class="app" id="app">
-  <button id="btnCamara" class="cam-btn" type="button" onclick="accionCamara()">Cámara</button>
+  <div class="corner-group top-left">
+    <button id="btnCamera" class="corner-btn" type="button">CÁMARA</button>
+    <button id="btnResetOrder" class="corner-btn secondary" type="button">REINICIAR</button>
+  </div>
 
-  <div class="half">
-    <div class="sq-circle" id="sqLeft">
-      <video id="vidLeft" class="feed" playsinline autoplay muted></video>
-      <div class="msg" id="msgLeft">
-        <strong>Cámara lista</strong>
-        Toca "Cámara" para solicitar permiso.
-      </div>
+  <div class="corner-group top-right">
+    <button id="btnHands" class="corner-btn secondary" type="button">MANOS</button>
+  </div>
+
+  <div class="corner-group bottom-left">
+    <button id="btnYouTube" class="corner-btn yt-btn" type="button">YOUTUBE</button>
+    <button id="btnGoogle" class="corner-btn gg-btn" type="button">GOOGLE</button>
+  </div>
+
+  <div class="corner-group bottom-right">
+    <button id="btnKeyboard" class="corner-btn secondary" type="button">TECLADO</button>
+  </div>
+
+  <div class="sbs-container">
+    <div class="eye">
+      <video id="videoLeft" autoplay playsinline muted></video>
+      <canvas id="canvasLeft"></canvas>
+    </div>
+    <div class="eye">
+      <video id="videoRight" autoplay playsinline muted></video>
+      <canvas id="canvasRight"></canvas>
     </div>
   </div>
 
-  <div class="half">
-    <div class="sq-circle" id="sqRight">
-      <video id="vidRight" class="feed" playsinline autoplay muted></video>
-      <div class="msg" id="msgRight">
-        <strong>Cámara lista</strong>
-        Toca "Cámara" para solicitar permiso.
-      </div>
-    </div>
+  <div id="handKeyboard" class="hand-keyboard">
+    <div id="typedOutput" class="typed-box"></div>
+    <div id="keysGrid" class="keys-grid"></div>
   </div>
-</div>
 
-<script>
-var streamActivo = null;
+  <script>
+    const btnCamera = document.getElementById("btnCamera");
+    const btnResetOrder = document.getElementById("btnResetOrder");
+    const btnHands = document.getElementById("btnHands");
+    const btnYouTube = document.getElementById("btnYouTube");
+    const btnGoogle = document.getElementById("btnGoogle");
+    const btnKeyboard = document.getElementById("btnKeyboard");
+    const sbsContainer = document.querySelector(".sbs-container");
+    const handKeyboard = document.getElementById("handKeyboard");
+    const typedOutput = document.getElementById("typedOutput");
+    const keysGrid = document.getElementById("keysGrid");
+    const videoLeft = document.getElementById("videoLeft");
+    const videoRight = document.getElementById("videoRight");
+    const canvasLeft = document.getElementById("canvasLeft");
+    const canvasRight = document.getElementById("canvasRight");
+    const ctxLeft = canvasLeft.getContext("2d");
+    const ctxRight = canvasRight.getContext("2d");
 
-function ajustarCuadrados() {
-  var app = document.getElementById("app");
-  var sqLeft = document.getElementById("sqLeft");
-  var sqRight = document.getElementById("sqRight");
-  if (!app || !sqLeft || !sqRight) return;
+    let currentStream = null;
+    let facingMode = "environment";
+    let reorderState = false;
+    let handDetectionEnabled = false;
+    let keyboardEnabled = false;
+    let handsModel = null;
+    let isProcessingFrame = false;
+    let rafId = null;
+    let typedText = "";
+    let lastTriggeredKey = null;
+    let lastTriggerTime = 0;
 
-  var rect = app.getBoundingClientRect();
-  var halfW = Math.max(100, (rect.width - 28) / 2);
-  var fullH = Math.max(100, rect.height - 16);
-  var size = Math.floor(Math.min(halfW, fullH));
-  var radius = Math.max(36, Math.round(size * 0.24));
+    const KEYS = [
+      "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P",
+      "A", "S", "D", "F", "G", "H", "J", "K", "L", "⌫",
+      "Z", "X", "C", "V", "B", "N", "M", "ESPACIO", "LIMPIAR", "",
+      { label: "YOUTUBE", action: "youtube", span: 2, isAction: true },
+      { label: "GOOGLE", action: "google", span: 2, isAction: true },
+      { label: "CÁMARA", action: "camera", span: 3, isAction: true },
+      { label: "REINICIAR", action: "reset", span: 3, isAction: true }
+    ];
 
-  sqLeft.style.width = size + "px";
-  sqLeft.style.height = size + "px";
-  sqLeft.style.borderRadius = radius + "px";
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17]
+    ];
 
-  sqRight.style.width = size + "px";
-  sqRight.style.height = size + "px";
-  sqRight.style.borderRadius = radius + "px";
-}
-
-function ponerTexto(titulo, detalle) {
-  document.getElementById("msgLeft").innerHTML = "<strong>" + titulo + "</strong>" + detalle;
-  document.getElementById("msgRight").innerHTML = "<strong>" + titulo + "</strong>" + detalle;
-}
-
-function ponerVideos(encendido) {
-  var vidLeft = document.getElementById("vidLeft");
-  var vidRight = document.getElementById("vidRight");
-  var msgLeft = document.getElementById("msgLeft");
-  var msgRight = document.getElementById("msgRight");
-
-  vidLeft.className = encendido ? "feed active" : "feed";
-  vidRight.className = encendido ? "feed active" : "feed";
-  msgLeft.style.display = encendido ? "none" : "block";
-  msgRight.style.display = encendido ? "none" : "block";
-}
-
-function apagarCamara() {
-  var btn = document.getElementById("btnCamara");
-  var vidLeft = document.getElementById("vidLeft");
-  var vidRight = document.getElementById("vidRight");
-
-  if (streamActivo) {
-    var pistas = streamActivo.getTracks();
-    for (var i = 0; i < pistas.length; i++) {
-      pistas[i].stop();
+    function openShortcut(url) {
+      window.open(url, "_blank", "noopener,noreferrer");
     }
-    streamActivo = null;
-  }
-  vidLeft.srcObject = null;
-  vidRight.srcObject = null;
-  ponerVideos(false);
-  btn.textContent = "Cámara";
-  ponerTexto("Cámara apagada", "Toca \"Cámara\" para solicitar permiso.");
-}
 
-function solicitarPermisoCamara() {
-  var btn = document.getElementById("btnCamara");
-  var vidLeft = document.getElementById("vidLeft");
-  var vidRight = document.getElementById("vidRight");
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    ponerTexto("Requiere HTTPS", "Ábrelo desde un enlace HTTPS o servidor local para pedir cámara.");
-    return;
-  }
-
-  btn.textContent = "Solicitando...";
-  ponerTexto("Solicitando permiso...", "Acepta el permiso para usar la cámara.");
-
-  navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: { facingMode: { ideal: "environment" } }
-  }).catch(function () {
-    return navigator.mediaDevices.getUserMedia({ audio: false, video: true });
-  }).then(function (mediaStream) {
-    streamActivo = mediaStream;
-    vidLeft.srcObject = streamActivo;
-    vidRight.srcObject = streamActivo;
-    vidLeft.play().catch(function () {});
-    vidRight.play().catch(function () {});
-    ponerVideos(true);
-    btn.textContent = "Apagar";
-  }).catch(function () {
-    ponerVideos(false);
-    btn.textContent = "Cámara";
-    var local = location.protocol === "file:" || location.protocol === "content:";
-    if (local) {
-      ponerTexto("Archivo local bloqueado", "Ábrelo desde HTTPS o servidor local para que pida permiso.");
-    } else {
-      ponerTexto("Permiso no concedido", "Revisa el permiso de cámara en Chrome.");
+    function renderTypedText() {
+      typedOutput.textContent = typedText;
     }
-  });
-}
 
-function accionCamara() {
-  if (streamActivo) {
-    apagarCamara();
-  } else {
-    solicitarPermisoCamara();
-  }
-}
+    function reorderAndReset() {
+      reorderState = !reorderState;
+      sbsContainer.style.flexDirection = reorderState ? "row-reverse" : "row";
+      btnResetOrder.classList.toggle("active-mode", reorderState);
+      btnResetOrder.classList.toggle("secondary", !reorderState);
+      typedText = "";
+      renderTypedText();
+      clearCanvases();
+      if (currentStream) {
+        startCamera();
+      }
+    }
 
-window.addEventListener("resize", ajustarCuadrados);
-window.addEventListener("orientationchange", function () {
-  setTimeout(ajustarCuadrados, 150);
-});
-ajustarCuadrados();
-</script>
+    function pressVirtualKey(keyData) {
+      if (!keyData || keyData === "") return;
+
+      const id = typeof keyData === "string" ? keyData : keyData.label;
+      const now = Date.now();
+      if (id === lastTriggeredKey && now - lastTriggerTime < 650) {
+        return;
+      }
+      lastTriggeredKey = id;
+      lastTriggerTime = now;
+
+      if (typeof keyData === "object" && keyData.action) {
+        if (keyData.action === "camera") {
+          startCamera();
+        } else if (keyData.action === "reset") {
+          reorderAndReset();
+        } else if (keyData.action === "youtube") {
+          openShortcut("https://www.youtube.com");
+        } else if (keyData.action === "google") {
+          openShortcut("https://www.google.com");
+        }
+        return;
+      }
+
+      if (id === "⌫") {
+        typedText = typedText.slice(0, -1);
+      } else if (id === "ESPACIO") {
+        typedText += " ";
+      } else if (id === "LIMPIAR") {
+        typedText = "";
+      } else {
+        typedText += id;
+      }
+      renderTypedText();
+    }
+
+    function buildKeyboard() {
+      keysGrid.innerHTML = "";
+      KEYS.forEach((k) => {
+        if (k === "") {
+          const spacer = document.createElement("div");
+          keysGrid.appendChild(spacer);
+          return;
+        }
+
+        const isObj = typeof k === "object";
+        const label = isObj ? k.label : k;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key-btn";
+        btn.textContent = label;
+
+        if (isObj && k.isAction) btn.classList.add("action-key");
+        if (isObj && k.span === 2) btn.classList.add("key-span-2");
+        if (isObj && k.span === 3) btn.classList.add("key-span-3");
+        if (isObj && k.span === 5) btn.classList.add("key-span-5");
+        if (label === "ESPACIO" || label === "LIMPIAR") btn.classList.add("key-span-2");
+
+        btn.addEventListener("click", () => pressVirtualKey(k));
+        btn._keyData = k;
+        keysGrid.appendChild(btn);
+      });
+    }
+
+    function checkIndexFingerOnKeys(landmarks) {
+      if (!keyboardEnabled || !landmarks || !landmarks[8]) return;
+
+      const tipX = landmarks[8].x * window.innerWidth;
+      const tipY = landmarks[8].y * window.innerHeight;
+
+      const keyButtons = keysGrid.querySelectorAll(".key-btn");
+      keyButtons.forEach((btn) => {
+        const rect = btn.getBoundingClientRect();
+        const isOver =
+          tipX >= rect.left &&
+          tipX <= rect.right &&
+          tipY >= rect.top &&
+          tipY <= rect.bottom;
+
+        btn.classList.toggle("hovered", isOver);
+        if (isOver && btn._keyData) {
+          pressVirtualKey(btn._keyData);
+        }
+      });
+    }
+
+    function initHands() {
+      if (handsModel || typeof window.Hands === "undefined") return;
+
+      handsModel = new window.Hands({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+
+      handsModel.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.5
+      });
+
+      handsModel.onResults(onHandResults);
+    }
+
+    function drawHandOnCanvas(ctx, canvas, landmarks) {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.strokeStyle = "#00ffcc";
+      ctx.lineWidth = 3;
+
+      for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+        const p1 = landmarks[startIdx];
+        const p2 = landmarks[endIdx];
+        ctx.beginPath();
+        ctx.moveTo(p1.x * w, p1.y * h);
+        ctx.lineTo(p2.x * w, p2.y * h);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#ff3b5c";
+      for (const lm of landmarks) {
+        ctx.beginPath();
+        ctx.arc(lm.x * w, lm.y * h, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function clearCanvases() {
+      ctxLeft.clearRect(0, 0, canvasLeft.width, canvasLeft.height);
+      ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
+      keysGrid.querySelectorAll(".key-btn").forEach((b) => b.classList.remove("hovered"));
+    }
+
+    function onHandResults(results) {
+      canvasLeft.width = canvasLeft.clientWidth;
+      canvasLeft.height = canvasLeft.clientHeight;
+      canvasRight.width = canvasRight.clientWidth;
+      canvasRight.height = canvasRight.clientHeight;
+
+      clearCanvases();
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          drawHandOnCanvas(ctxLeft, canvasLeft, landmarks);
+          drawHandOnCanvas(ctxRight, canvasRight, landmarks);
+          checkIndexFingerOnKeys(landmarks);
+        }
+      }
+
+      isProcessingFrame = false;
+    }
+
+    async function processLoop() {
+      if (!handDetectionEnabled || !currentStream || videoLeft.readyState < 2) {
+        rafId = requestAnimationFrame(processLoop);
+        return;
+      }
+
+      if (!isProcessingFrame && handsModel) {
+        isProcessingFrame = true;
+        try {
+          await handsModel.send({ image: videoLeft });
+        } catch (e) {
+          isProcessingFrame = false;
+        }
+      }
+
+      rafId = requestAnimationFrame(processLoop);
+    }
+
+    async function startCamera() {
+      try {
+        if (currentStream) {
+          currentStream.getTracks().forEach((track) => track.stop());
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return;
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode } },
+          audio: false
+        });
+
+        currentStream = stream;
+        videoLeft.srcObject = stream;
+        videoRight.srcObject = stream;
+
+        if (handDetectionEnabled && !rafId) {
+          rafId = requestAnimationFrame(processLoop);
+        }
+      } catch (err) {
+        // Sin mensajes extra en pantalla
+      }
+    }
+
+    buildKeyboard();
+    renderTypedText();
+
+    btnCamera.addEventListener("click", startCamera);
+    btnResetOrder.addEventListener("click", reorderAndReset);
+    btnYouTube.addEventListener("click", () => openShortcut("https://www.youtube.com"));
+    btnGoogle.addEventListener("click", () => openShortcut("https://www.google.com"));
+
+    btnHands.addEventListener("click", () => {
+      handDetectionEnabled = !handDetectionEnabled;
+
+      if (handDetectionEnabled) {
+        initHands();
+        btnHands.classList.remove("secondary");
+        btnHands.classList.add("active-mode");
+        if (!rafId) {
+          rafId = requestAnimationFrame(processLoop);
+        }
+      } else {
+        btnHands.classList.remove("active-mode");
+        btnHands.classList.add("secondary");
+        clearCanvases();
+      }
+    });
+
+    btnKeyboard.addEventListener("click", () => {
+      keyboardEnabled = !keyboardEnabled;
+      handKeyboard.classList.toggle("visible", keyboardEnabled);
+      btnKeyboard.classList.toggle("active-mode", keyboardEnabled);
+      btnKeyboard.classList.toggle("secondary", !keyboardEnabled);
+
+      if (keyboardEnabled && !handDetectionEnabled) {
+        btnHands.click();
+      }
+    });
+  </script>
 </body>
 </html>
+
