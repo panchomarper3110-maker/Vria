@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Puño Pausa y Zoom Amplio</title>
+  <title>Vria VR - Manos Solo al Tacto</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -54,7 +54,7 @@
       -webkit-clip-path: inset(0 round 36% / 32%);
     }
 
-    video, canvas, .app-embed, .app-fallback {
+    video, .app-embed, .app-fallback {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -132,10 +132,12 @@
     }
 
     canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 30;
-      object-fit: cover;
       pointer-events: none;
-      transform: scaleX(1);
     }
 
     .eye-hud {
@@ -368,8 +370,8 @@
           </div>
         </div>
         <div class="sync-touch-layer js-sync-layer"></div>
-        <canvas id="canvasLeft"></canvas>
       </div>
+      <canvas id="canvasLeft"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
@@ -400,8 +402,8 @@
           </div>
         </div>
         <div class="sync-touch-layer js-sync-layer"></div>
-        <canvas id="canvasRight"></canvas>
       </div>
+      <canvas id="canvasRight"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
@@ -730,7 +732,7 @@
     function flashTouch(el) {
       if (!el) return;
       el.classList.add("hand-touch");
-      setTimeout(() => el.classList.remove("hand-touch"), 220);
+      setTimeout(() => el.classList.remove("hand-touch"), 240);
     }
 
     function updateTwoHandZoom(landmarksList) {
@@ -754,6 +756,40 @@
       prevTwoHandDist = dist;
     }
 
+    function triggerButtonAtPoint(screenX, screenY) {
+      const now = performance.now();
+      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn");
+      let hoveredEl = null;
+
+      for (const el of interactiveEls) {
+        if (el.offsetParent === null) continue;
+        const rect = el.getBoundingClientRect();
+        const pad = 4;
+        if (
+          screenX >= rect.left - pad &&
+          screenX <= rect.right + pad &&
+          screenY >= rect.top - pad &&
+          screenY <= rect.bottom + pad
+        ) {
+          hoveredEl = el;
+          break;
+        }
+      }
+
+      if (!hoveredEl) return false;
+
+      hoveredEl.classList.add("hand-touch");
+      setTimeout(() => hoveredEl.classList.remove("hand-touch"), 220);
+
+      if (hoveredEl === lastHandTouchedEl && now - lastHandTouchTime < 550) {
+        return true;
+      }
+      lastHandTouchedEl = hoveredEl;
+      lastHandTouchTime = now;
+      hoveredEl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      return true;
+    }
+
     function checkHandTouch(landmarksList) {
       if (!handDetectionEnabled || !landmarksList || !landmarksList.length) {
         lastHandIndexPos = null;
@@ -768,9 +804,6 @@
 
       updateTwoHandZoom(landmarksList);
 
-      const now = performance.now();
-      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn");
-
       for (const landmarks of landmarksList) {
         const indexTip = landmarks[8];
         if (!indexTip) continue;
@@ -778,7 +811,9 @@
         const screenX = indexTip.x * window.innerWidth;
         const screenY = indexTip.y * window.innerHeight;
 
-        if (embeddedAppActive && lastHandIndexPos && landmarksList.length === 1) {
+        const hitBtn = triggerButtonAtPoint(screenX, screenY);
+
+        if (!hitBtn && embeddedAppActive && lastHandIndexPos && landmarksList.length === 1) {
           const dx = (indexTip.x - lastHandIndexPos.x) * window.innerWidth;
           const dy = (indexTip.y - lastHandIndexPos.y) * window.innerHeight;
           if (Math.hypot(dx, dy) > 4 && Math.hypot(dx, dy) < 90) {
@@ -788,30 +823,11 @@
           }
         }
         lastHandIndexPos = { x: indexTip.x, y: indexTip.y };
-
-        for (const el of interactiveEls) {
-          if (el.offsetParent === null) continue;
-          const rect = el.getBoundingClientRect();
-          if (
-            screenX >= rect.left &&
-            screenX <= rect.right &&
-            screenY >= rect.top &&
-            screenY <= rect.bottom
-          ) {
-            if (el === lastHandTouchedEl && now - lastHandTouchTime < 650) {
-              return;
-            }
-            lastHandTouchedEl = el;
-            lastHandTouchTime = now;
-            flashTouch(el);
-            el.click();
-            return;
-          }
-        }
       }
     }
 
-    function drawHandLandmarks(ctx, canvas, landmarksList) {
+    function drawHandLandmarksForEye(ctx, canvas, landmarksList) {
+      const rect = canvas.getBoundingClientRect();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!landmarksList || !landmarksList.length) return;
 
@@ -822,25 +838,33 @@
           const p1 = landmarks[startIdx];
           const p2 = landmarks[endIdx];
           if (!p1 || !p2) continue;
+          const x1 = p1.x * window.innerWidth - rect.left;
+          const y1 = p1.y * window.innerHeight - rect.top;
+          const x2 = p2.x * window.innerWidth - rect.left;
+          const y2 = p2.y * window.innerHeight - rect.top;
           ctx.beginPath();
-          ctx.moveTo(p1.x * canvas.width, p1.y * canvas.height);
-          ctx.lineTo(p2.x * canvas.width, p2.y * canvas.height);
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
           ctx.stroke();
         }
 
         ctx.fillStyle = gestureActiveByHand ? "#facc15" : "#fb923c";
         landmarks.forEach((pt, idx) => {
+          const px = pt.x * window.innerWidth - rect.left;
+          const py = pt.y * window.innerHeight - rect.top;
           ctx.beginPath();
-          ctx.arc(pt.x * canvas.width, pt.y * canvas.height, idx === 8 ? 8 : 4, 0, Math.PI * 2);
+          ctx.arc(px, py, idx === 8 ? 8 : 4, 0, Math.PI * 2);
           ctx.fill();
         });
 
         const tip = landmarks[8];
-        if (tip && gestureActiveByHand) {
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 2;
+        if (tip) {
+          const tx = tip.x * window.innerWidth - rect.left;
+          const ty = tip.y * window.innerHeight - rect.top;
+          ctx.strokeStyle = gestureActiveByHand ? "#38bdf8" : "#f97316";
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(tip.x * canvas.width, tip.y * canvas.height, 13, 0, Math.PI * 2);
+          ctx.arc(tx, ty, 14, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -882,8 +906,8 @@
                 : `MANOS: BUSCANDO${zoomLabel}`
             );
           }
-          drawHandLandmarks(ctxLeft, canvasLeft, multiLandmarks);
-          drawHandLandmarks(ctxRight, canvasRight, multiLandmarks);
+          drawHandLandmarksForEye(ctxLeft, canvasLeft, multiLandmarks);
+          drawHandLandmarksForEye(ctxRight, canvasRight, multiLandmarks);
           checkHandTouch(multiLandmarks);
         });
       } catch (e) {
