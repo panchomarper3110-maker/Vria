@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Manos Solo al Tacto</title>
+  <title>Vria VR - Zoom en Todo Menos Cámara y Controles</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -54,18 +54,34 @@
       -webkit-clip-path: inset(0 round 36% / 32%);
     }
 
-    video, .app-embed, .app-fallback {
+    /* La cámara se mantiene fija sin escalar */
+    video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-    }
-
-    video {
       z-index: 1;
       object-fit: cover;
+      transform: scale(1);
+    }
+
+    /* Capa de apps y elementos alejables/acercables */
+    .zoomable-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
       transform-origin: center center;
-      transition: transform 0.07s linear;
+      transition: transform 0.08s linear;
+      pointer-events: none;
+    }
+
+    .app-embed, .app-fallback, .sync-touch-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
 
     .app-embed {
@@ -73,12 +89,11 @@
       border: none;
       background: #09090b;
       display: none;
-      transform-origin: center center;
-      transition: transform 0.08s linear;
     }
 
     .app-embed.visible {
       display: block;
+      pointer-events: auto;
     }
 
     .app-fallback {
@@ -119,8 +134,6 @@
     }
 
     .sync-touch-layer {
-      position: absolute;
-      inset: 0;
       z-index: 12;
       display: none;
       background: transparent;
@@ -129,6 +142,7 @@
 
     .sync-touch-layer.active {
       display: block;
+      pointer-events: auto;
     }
 
     canvas {
@@ -140,6 +154,7 @@
       pointer-events: none;
     }
 
+    /* Botones, teclado y estado quedan fijos sin alejarse */
     .eye-hud {
       position: absolute;
       inset: 0;
@@ -360,18 +375,20 @@
     <div class="eye-panel" data-eye="left">
       <div class="eye-viewport">
         <video id="videoLeft" autoplay playsinline muted></video>
-        <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
-        <div class="app-fallback js-app-fallback">
-          <div class="fallback-title js-fallback-title">APP</div>
-          <div class="fallback-sub js-fallback-sub">Reproductor VR activo.</div>
-          <div class="fallback-actions">
-            <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">SIGUIENTE / MODO</button>
-            <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+        <div class="zoomable-layer js-zoomable-layer">
+          <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
+          <div class="app-fallback js-app-fallback">
+            <div class="fallback-title js-fallback-title">APP</div>
+            <div class="fallback-sub js-fallback-sub">Reproductor VR activo.</div>
+            <div class="fallback-actions">
+              <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">SIGUIENTE / MODO</button>
+              <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+            </div>
           </div>
+          <div class="sync-touch-layer js-sync-layer"></div>
+          <canvas id="canvasLeft"></canvas>
         </div>
-        <div class="sync-touch-layer js-sync-layer"></div>
       </div>
-      <canvas id="canvasLeft"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
@@ -392,18 +409,20 @@
     <div class="eye-panel" data-eye="right">
       <div class="eye-viewport">
         <video id="videoRight" autoplay playsinline muted></video>
-        <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
-        <div class="app-fallback js-app-fallback">
-          <div class="fallback-title js-fallback-title">APP</div>
-          <div class="fallback-sub js-fallback-sub">Reproductor VR activo.</div>
-          <div class="fallback-actions">
-            <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">SIGUIENTE / MODO</button>
-            <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+        <div class="zoomable-layer js-zoomable-layer">
+          <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
+          <div class="app-fallback js-app-fallback">
+            <div class="fallback-title js-fallback-title">APP</div>
+            <div class="fallback-sub js-fallback-sub">Reproductor VR activo.</div>
+            <div class="fallback-actions">
+              <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">SIGUIENTE / MODO</button>
+              <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+            </div>
           </div>
+          <div class="sync-touch-layer js-sync-layer"></div>
+          <canvas id="canvasRight"></canvas>
         </div>
-        <div class="sync-touch-layer js-sync-layer"></div>
       </div>
-      <canvas id="canvasRight"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
@@ -462,6 +481,7 @@
     const ctxLeft = canvasLeft.getContext("2d");
     const ctxRight = canvasRight.getContext("2d");
 
+    const zoomableLayers = document.querySelectorAll(".js-zoomable-layer");
     const btnsCamara = document.querySelectorAll(".js-camara");
     const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
     const btnsManos = document.querySelectorAll(".js-manos");
@@ -497,11 +517,8 @@
     ];
 
     function applyDualEyeTransform() {
-      appEmbeds.forEach((frame) => {
-        frame.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
-      });
-      [videoLeft, videoRight].forEach((vid) => {
-        vid.style.transform = `scale(${zoomScale})`;
+      zoomableLayers.forEach((layer) => {
+        layer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
       });
     }
 
