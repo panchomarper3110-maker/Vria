@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Botones y Logos en Cada Ojo</title>
+  <title>Vria VR - Lista Centrada Abajo con Logos</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -186,30 +186,32 @@
       font-size: 7.5px;
     }
 
+    /* Lista vertical centrada en medio abajo de cada ojo */
     .app-list-menu {
       position: absolute;
-      bottom: 12px;
-      left: 14px;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 22;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2.5px;
       pointer-events: none;
     }
 
     .app-list-btn {
       width: 78px;
-      height: 22px;
-      font-size: 6.8px;
-      border-radius: 10px;
+      height: 19px;
+      font-size: 6.5px;
+      border-radius: 9px;
       gap: 4px;
       padding: 0 6px;
       justify-content: flex-start;
     }
 
     .app-logo-svg {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       flex-shrink: 0;
     }
 
@@ -233,10 +235,10 @@
     .btn-cerrar-app {
       position: absolute;
       bottom: 12px;
-      left: 98px;
-      width: 48px;
-      height: 24px;
-      font-size: 7px;
+      left: 14px;
+      width: 44px;
+      height: 22px;
+      font-size: 6.8px;
       background: #b45309;
       border-color: rgba(253, 230, 138, 0.7);
       display: none;
@@ -255,19 +257,19 @@
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      top: 46px;
+      top: 44px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
       flex-direction: column;
       gap: 2px;
-      padding: 5px 6px;
+      padding: 4px 6px;
       border-radius: 26px;
       background: rgba(12, 12, 16, 0.92);
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       pointer-events: auto;
-      width: 86%;
-      max-width: 266px;
+      width: 84%;
+      max-width: 260px;
     }
 
     .eye-keyboard.visible {
@@ -279,21 +281,21 @@
       bottom: 12px;
       right: 14px;
       z-index: 22;
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 12px;
       background: rgba(0, 0, 0, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.22);
-      font-size: 7.5px;
+      font-size: 7px;
       color: #bbf7d0;
       pointer-events: none;
     }
 
     .typed-preview {
-      min-height: 15px;
+      min-height: 14px;
       padding: 1px 6px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.1);
-      font-size: 8.5px;
+      font-size: 8px;
       color: #fff;
       text-align: center;
       overflow: hidden;
@@ -308,20 +310,20 @@
     }
 
     .key-btn {
-      width: 19px;
-      height: 18px;
-      font-size: 7.5px;
+      width: 18px;
+      height: 17px;
+      font-size: 7px;
       border-radius: 34%;
     }
 
     .key-wide {
-      width: 38px;
-      font-size: 6.5px;
+      width: 36px;
+      font-size: 6px;
     }
 
     .key-space {
-      width: 54px;
-      font-size: 6.5px;
+      width: 50px;
+      font-size: 6px;
     }
   </style>
 </head>
