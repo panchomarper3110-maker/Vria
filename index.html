@@ -67,9 +67,23 @@
       border: none;
       background: #09090b;
       display: none;
+      transition: transform 0.08s linear;
     }
 
     .app-embed.visible {
+      display: block;
+    }
+
+    .sync-touch-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: none;
+      background: transparent;
+      touch-action: none;
+    }
+
+    .sync-touch-layer.active {
       display: block;
     }
 
@@ -287,6 +301,7 @@
     <div class="eye-panel" data-eye="left">
       <video id="videoLeft" autoplay playsinline muted></video>
       <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      <div class="sync-touch-layer js-sync-layer"></div>
       <canvas id="canvasLeft"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
@@ -308,6 +323,7 @@
     <div class="eye-panel" data-eye="right">
       <video id="videoRight" autoplay playsinline muted></video>
       <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      <div class="sync-touch-layer js-sync-layer"></div>
       <canvas id="canvasRight"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
@@ -340,6 +356,12 @@
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
+    let panX = 0;
+    let panY = 0;
+    let isDraggingSync = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
     const videoRight = document.getElementById("videoRight");
@@ -357,6 +379,7 @@
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
+    const syncLayers = document.querySelectorAll(".js-sync-layer");
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
     const statusPills = document.querySelectorAll(".js-status");
@@ -376,6 +399,18 @@
       [0, 17]
     ];
 
+    function applyDualEyeTransform() {
+      appEmbeds.forEach((frame) => {
+        frame.style.transform = `translate(${panX}px, ${panY}px)`;
+      });
+    }
+
+    function resetDualEyeTransform() {
+      panX = 0;
+      panY = 0;
+      applyDualEyeTransform();
+    }
+
     function setHandStatus(text) {
       statusPills.forEach((pill) => {
         pill.textContent = text;
@@ -394,6 +429,7 @@
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
       appEmbeds.forEach((frame) => frame.classList.toggle("visible", embeddedAppActive));
+      syncLayers.forEach((layer) => layer.classList.toggle("active", embeddedAppActive && !keyboardEnabled));
       btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", embeddedAppActive));
 
       if (!handDetectionEnabled) {
@@ -419,6 +455,8 @@
 
     function openAppSmart(appName) {
       const q = encodeURIComponent(typedText.trim());
+      resetDualEyeTransform();
+
       if (appName === "google") {
         const googleUrl = q
           ? `https://www.google.com/search?igu=1&q=${q}`
@@ -432,13 +470,11 @@
       }
 
       if (appName === "youtube") {
-        const ytUrl = q
-          ? `https://www.youtube.com/embed?listType=search&list=${q}`
-          : "https://m.youtube.com";
         if (q) {
           embeddedAppActive = true;
+          const ytEmbed = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1`;
           appEmbeds.forEach((frame) => {
-            frame.src = ytUrl;
+            frame.src = ytEmbed;
           });
           syncModeButtons();
         } else {
@@ -457,6 +493,7 @@
 
     function closeAppFrame() {
       embeddedAppActive = false;
+      resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.src = "about:blank";
       });
@@ -643,6 +680,31 @@
       clearHandCanvas();
     }
 
+    function bindSyncLayers() {
+      syncLayers.forEach((layer) => {
+        layer.addEventListener("pointerdown", (e) => {
+          isDraggingSync = true;
+          dragStartX = e.clientX - panX;
+          dragStartY = e.clientY - panY;
+        });
+
+        layer.addEventListener("pointermove", (e) => {
+          if (!isDraggingSync) return;
+          panX = Math.max(-220, Math.min(220, e.clientX - dragStartX));
+          panY = Math.max(-260, Math.min(260, e.clientY - dragStartY));
+          applyDualEyeTransform();
+        });
+
+        layer.addEventListener("pointerup", () => {
+          isDraggingSync = false;
+        });
+
+        layer.addEventListener("pointercancel", () => {
+          isDraggingSync = false;
+        });
+      });
+    }
+
     function buildKeyboards() {
       const containers = document.querySelectorAll(".js-keys");
       containers.forEach((container) => {
@@ -743,6 +805,7 @@
 
     window.addEventListener("resize", syncCanvasSize);
 
+    bindSyncLayers();
     buildKeyboards();
     syncCanvasSize();
     syncPreviews();
