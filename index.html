@@ -49,21 +49,33 @@
       border-right: none;
     }
 
-    video, canvas {
+    video, canvas, .app-embed {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
     }
 
     video {
       z-index: 1;
+      object-fit: cover;
       transform: scaleX(1);
+    }
+
+    .app-embed {
+      z-index: 10;
+      border: none;
+      background: #09090b;
+      display: none;
+    }
+
+    .app-embed.visible {
+      display: block;
     }
 
     canvas {
       z-index: 30;
+      object-fit: cover;
       pointer-events: none;
       transform: scaleX(1);
     }
@@ -136,12 +148,12 @@
       font-size: 7.5px;
     }
 
-    /* Fila inferior: YOUTUBE, GOOGLE, TIKTOK */
+    /* Fila inferior: YOUTUBE, GOOGLE, TIKTOK, CERRAR */
     .btn-youtube {
       position: absolute;
       bottom: 6px;
       left: 6px;
-      width: 56px;
+      width: 52px;
       height: 28px;
       font-size: 7.5px;
       background: #d9232e;
@@ -151,8 +163,8 @@
     .btn-google {
       position: absolute;
       bottom: 6px;
-      left: 66px;
-      width: 52px;
+      left: 62px;
+      width: 50px;
       height: 28px;
       font-size: 7.5px;
       background: #f3f4f6;
@@ -163,13 +175,29 @@
     .btn-tiktok {
       position: absolute;
       bottom: 6px;
-      left: 122px;
-      width: 52px;
+      left: 116px;
+      width: 50px;
       height: 28px;
       font-size: 7.5px;
       background: #111318;
       color: #fff;
       border-color: rgba(37, 244, 238, 0.8);
+    }
+
+    .btn-cerrar-app {
+      position: absolute;
+      bottom: 6px;
+      left: 170px;
+      width: 48px;
+      height: 28px;
+      font-size: 7px;
+      background: #b45309;
+      border-color: rgba(253, 230, 138, 0.7);
+      display: none;
+    }
+
+    .btn-cerrar-app.visible {
+      display: inline-flex;
     }
 
     .active-mode {
@@ -178,7 +206,6 @@
       border-color: rgba(134, 239, 172, 0.9) !important;
     }
 
-    /* Teclado arriba, debajo de los botones superiores */
     .eye-keyboard {
       position: absolute;
       left: 50%;
@@ -256,6 +283,7 @@
   <div id="vrStage" class="vr-stage">
     <div class="eye-panel" data-eye="left">
       <video id="videoLeft" autoplay playsinline muted></video>
+      <iframe class="app-embed js-app-embed" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
       <canvas id="canvasLeft"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
@@ -265,6 +293,7 @@
         <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
         <button class="vr-btn btn-tiktok js-tiktok" type="button">TIKTOK</button>
+        <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard visible js-keyboard">
         <div class="typed-preview js-preview"></div>
@@ -275,6 +304,7 @@
 
     <div class="eye-panel" data-eye="right">
       <video id="videoRight" autoplay playsinline muted></video>
+      <iframe class="app-embed js-app-embed" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
       <canvas id="canvasRight"></canvas>
       <div class="eye-hud">
         <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
@@ -284,6 +314,7 @@
         <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
         <button class="vr-btn btn-tiktok js-tiktok" type="button">TIKTOK</button>
+        <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard visible js-keyboard">
         <div class="typed-preview js-preview"></div>
@@ -302,6 +333,7 @@
     let handsReady = false;
     let isSendingFrame = false;
     let typedText = "";
+    let embeddedAppActive = false;
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -318,6 +350,8 @@
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
+    const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
+    const appEmbeds = document.querySelectorAll(".js-app-embed");
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
     const statusPills = document.querySelectorAll(".js-status");
@@ -354,6 +388,8 @@
       btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
+      appEmbeds.forEach((frame) => frame.classList.toggle("visible", embeddedAppActive));
+      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", embeddedAppActive));
 
       if (!handDetectionEnabled) {
         setHandStatus("MANOS: OFF");
@@ -376,22 +412,35 @@
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
     }
 
-    function openAppHere(url) {
-      window.location.assign(url);
-    }
-
     function getAppUrl(appName) {
       const q = encodeURIComponent(typedText.trim());
       if (appName === "youtube") {
         return q ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com";
       }
       if (appName === "google") {
-        return q ? `https://www.google.com/search?q=${q}` : "https://www.google.com";
+        return q ? `https://www.google.com/search?igu=1&q=${q}` : "https://www.google.com/webhp?igu=1";
       }
       if (appName === "tiktok") {
         return q ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com";
       }
-      return "https://www.google.com";
+      return "https://www.google.com/webhp?igu=1";
+    }
+
+    function openAppInFrame(appName) {
+      const url = getAppUrl(appName);
+      embeddedAppActive = true;
+      appEmbeds.forEach((frame) => {
+        frame.src = url;
+      });
+      syncModeButtons();
+    }
+
+    function closeAppFrame() {
+      embeddedAppActive = false;
+      appEmbeds.forEach((frame) => {
+        frame.src = "about:blank";
+      });
+      syncModeButtons();
     }
 
     function drawHandLandmarks(ctx, canvas, landmarksList) {
@@ -529,6 +578,7 @@
     function resetVrView() {
       vrStage.classList.toggle("flipped");
       typedText = "";
+      closeAppFrame();
       syncPreviews();
       clearHandCanvas();
     }
@@ -574,13 +624,13 @@
         ytSearchBtn.type = "button";
         ytSearchBtn.className = "key-btn key-wide";
         ytSearchBtn.textContent = "IR YT";
-        ytSearchBtn.addEventListener("click", () => openAppHere(getAppUrl("youtube")));
+        ytSearchBtn.addEventListener("click", () => openAppInFrame("youtube"));
 
         const goSearchBtn = document.createElement("button");
         goSearchBtn.type = "button";
         goSearchBtn.className = "key-btn key-wide";
         goSearchBtn.textContent = "BUSCAR";
-        goSearchBtn.addEventListener("click", () => openAppHere(getAppUrl("google")));
+        goSearchBtn.addEventListener("click", () => openAppInFrame("google"));
 
         bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
         container.appendChild(bottomRow);
@@ -598,9 +648,10 @@
       keyboardEnabled = !keyboardEnabled;
       syncModeButtons();
     }));
-    btnsYoutube.forEach((b) => b.addEventListener("click", () => openAppHere(getAppUrl("youtube"))));
-    btnsGoogle.forEach((b) => b.addEventListener("click", () => openAppHere(getAppUrl("google"))));
-    btnsTiktok.forEach((b) => b.addEventListener("click", () => openAppHere(getAppUrl("tiktok"))));
+    btnsYoutube.forEach((b) => b.addEventListener("click", () => openAppInFrame("youtube")));
+    btnsGoogle.forEach((b) => b.addEventListener("click", () => openAppInFrame("google")));
+    btnsTiktok.forEach((b) => b.addEventListener("click", () => openAppInFrame("tiktok")));
+    btnsCerrarApp.forEach((b) => b.addEventListener("click", closeAppFrame));
 
     window.addEventListener("resize", syncCanvasSize);
 
