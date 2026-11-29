@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Doble Ojo Sincronizado y Manos en Apps</title>
+  <title>Vria VR - YouTube y Google en Marco + Manos</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -44,6 +44,7 @@
       background: #000;
     }
 
+    /* Círculo cuadrado de cada ojo: recorta cámara, apps y manos */
     .eye-viewport {
       position: absolute;
       inset: 8px 10px;
@@ -190,7 +191,7 @@
       position: absolute;
       bottom: 12px;
       left: 14px;
-      width: 54px;
+      width: 58px;
       height: 28px;
       font-size: 7.5px;
       background: #d9232e;
@@ -200,8 +201,8 @@
     .btn-google {
       position: absolute;
       bottom: 12px;
-      left: 72px;
-      width: 50px;
+      left: 76px;
+      width: 56px;
       height: 28px;
       font-size: 7.5px;
       background: #f3f4f6;
@@ -209,46 +210,10 @@
       border-color: rgba(255, 255, 255, 0.85);
     }
 
-    .btn-tiktok {
-      position: absolute;
-      bottom: 12px;
-      left: 126px;
-      width: 50px;
-      height: 28px;
-      font-size: 7.5px;
-      background: #111318;
-      color: #fff;
-      border-color: rgba(37, 244, 238, 0.8);
-    }
-
-    .btn-sync-app {
-      position: absolute;
-      bottom: 44px;
-      left: 14px;
-      width: 62px;
-      height: 24px;
-      font-size: 6.5px;
-      background: #0284c7;
-      border-color: rgba(125, 211, 252, 0.8);
-      display: none;
-    }
-
-    .btn-next-app {
-      position: absolute;
-      bottom: 44px;
-      left: 80px;
-      width: 66px;
-      height: 24px;
-      font-size: 6.5px;
-      background: #7c3aed;
-      border-color: rgba(196, 181, 253, 0.8);
-      display: none;
-    }
-
     .btn-cerrar-app {
       position: absolute;
       bottom: 12px;
-      left: 180px;
+      left: 136px;
       width: 48px;
       height: 28px;
       font-size: 7px;
@@ -257,8 +222,6 @@
       display: none;
     }
 
-    .btn-sync-app.visible,
-    .btn-next-app.visible,
     .btn-cerrar-app.visible {
       display: inline-flex;
     }
@@ -358,11 +321,8 @@
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
-        <button class="vr-btn btn-sync-app js-sync-app" type="button">SYNC 2X</button>
-        <button class="vr-btn btn-next-app js-next-app" type="button">CAMBIAR</button>
         <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
-        <button class="vr-btn btn-tiktok js-tiktok" type="button">TIKTOK</button>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard visible js-keyboard">
@@ -386,11 +346,8 @@
         <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
-        <button class="vr-btn btn-sync-app js-sync-app" type="button">SYNC 2X</button>
-        <button class="vr-btn btn-next-app js-next-app" type="button">CAMBIAR</button>
         <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
         <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
-        <button class="vr-btn btn-tiktok js-tiktok" type="button">TIKTOK</button>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
       <div class="eye-keyboard visible js-keyboard">
@@ -413,7 +370,6 @@
     let typedText = "";
     let appBoxOpen = false;
     let currentAppName = "";
-    let currentMediaIndex = 0;
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
 
@@ -428,8 +384,7 @@
     let dragStartY = 0;
     let lastHandIndexPos = null;
 
-    const YT_IDS = ["dQw4w9WgXcQ", "jNQXAC9IVRw", "9bZkp7q19f0"];
-    const TT_IDS = ["7106600000000000001", "7200000000000000001"];
+    const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -447,9 +402,6 @@
     const btnsTeclado = document.querySelectorAll(".js-teclado");
     const btnsYoutube = document.querySelectorAll(".js-youtube");
     const btnsGoogle = document.querySelectorAll(".js-google");
-    const btnsTiktok = document.querySelectorAll(".js-tiktok");
-    const btnsSyncApp = document.querySelectorAll(".js-sync-app");
-    const btnsNextApp = document.querySelectorAll(".js-next-app");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
     const syncLayers = document.querySelectorAll(".js-sync-layer");
@@ -505,8 +457,6 @@
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
       appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
       syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && !keyboardEnabled));
-      btnsSyncApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
-      btnsNextApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen && currentAppName !== "google"));
       btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
 
       if (!handDetectionEnabled) {
@@ -553,107 +503,40 @@
       return indexExtended && othersFolded;
     }
 
-    function buildTiktokEmbedHtml(videoId) {
-      return `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #09090b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #000;
-    }
-  </style>
-</head>
-<body>
-  <iframe src="https://www.tiktok.com/embed/v2/${videoId}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
-</body>
-</html>`;
-    }
-
-    function loadSyncedSourceBothEyes(appName, mediaIdx) {
+    function openAppInViewport(appName) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery);
       currentAppName = appName;
-      currentMediaIndex = mediaIdx;
       appBoxOpen = true;
+      resetDualEyeTransform();
 
+      let targetUrl = "https://www.google.com/webhp?igu=1";
       if (appName === "google") {
-        const googleEmbedUrl = rawQuery
+        targetUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${q}`
           : "https://www.google.com/webhp?igu=1";
-        appEmbeds.forEach((frame) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-        });
-        setTimeout(() => {
-          appEmbeds.forEach((frame) => {
-            frame.src = googleEmbedUrl;
-          });
-        }, 40);
       } else if (appName === "youtube") {
-        const vidId = YT_IDS[mediaIdx % YT_IDS.length];
-        const ytSrc = rawQuery
+        targetUrl = rawQuery
           ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`
-          : `https://www.youtube.com/embed/${vidId}?autoplay=1&playsinline=1&mute=1`;
-        appEmbeds.forEach((frame) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = "about:blank";
-        });
-        setTimeout(() => {
-          appEmbeds.forEach((frame) => {
-            frame.src = ytSrc;
-          });
-        }, 40);
-      } else if (appName === "tiktok") {
-        const ttId = TT_IDS[mediaIdx % TT_IDS.length];
-        const ttDoc = buildTiktokEmbedHtml(ttId);
-        appEmbeds.forEach((frame) => {
-          frame.src = "about:blank";
-          frame.srcdoc = "";
-        });
-        setTimeout(() => {
-          appEmbeds.forEach((frame) => {
-            frame.srcdoc = ttDoc;
-          });
-        }, 40);
+          : `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&mute=1`;
       }
 
+      appEmbeds.forEach((frame) => {
+        frame.removeAttribute("srcdoc");
+        frame.src = "about:blank";
+      });
+      setTimeout(() => {
+        appEmbeds.forEach((frame) => {
+          frame.src = targetUrl;
+        });
+      }, 35);
+
       syncModeButtons();
-    }
-
-    function openRealAppHome(appName) {
-      resetDualEyeTransform();
-      loadSyncedSourceBothEyes(appName, 0);
-    }
-
-    function syncBothEyesNow() {
-      if (!currentAppName) return;
-      loadSyncedSourceBothEyes(currentAppName, currentMediaIndex);
-    }
-
-    function cycleNextMediaBothEyes() {
-      if (!currentAppName) return;
-      loadSyncedSourceBothEyes(currentAppName, currentMediaIndex + 1);
     }
 
     function closeAppFrame() {
       appBoxOpen = false;
       currentAppName = "";
-      currentMediaIndex = 0;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
@@ -1027,7 +910,7 @@
         ytSearchBtn.textContent = "IR YT";
         ytSearchBtn.addEventListener("click", () => {
           flashTouch(ytSearchBtn);
-          openRealAppHome("youtube");
+          openAppInViewport("youtube");
         });
 
         const goSearchBtn = document.createElement("button");
@@ -1036,7 +919,7 @@
         goSearchBtn.textContent = "BUSCAR";
         goSearchBtn.addEventListener("click", () => {
           flashTouch(goSearchBtn);
-          openRealAppHome("google");
+          openAppInViewport("google");
         });
 
         bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
@@ -1068,23 +951,11 @@
     }));
     btnsYoutube.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openRealAppHome("youtube");
+      openAppInViewport("youtube");
     }));
     btnsGoogle.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      openRealAppHome("google");
-    }));
-    btnsTiktok.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openRealAppHome("tiktok");
-    }));
-    btnsSyncApp.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      syncBothEyesNow();
-    }));
-    btnsNextApp.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      cycleNextMediaBothEyes();
+      openAppInViewport("google");
     }));
     btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
