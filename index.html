@@ -109,13 +109,12 @@
       z-index: 1;
     }
 
-    /* Fila superior */
     .btn-camara {
       position: absolute;
       top: 8px;
       left: 8px;
-      width: 58px;
-      height: 36px;
+      width: 56px;
+      height: 34px;
       font-size: 8px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.6);
@@ -124,9 +123,9 @@
     .btn-reiniciar {
       position: absolute;
       top: 8px;
-      left: 70px;
-      width: 64px;
-      height: 36px;
+      left: 68px;
+      width: 62px;
+      height: 34px;
       font-size: 8px;
     }
 
@@ -134,18 +133,17 @@
       position: absolute;
       top: 8px;
       right: 8px;
-      width: 58px;
-      height: 36px;
+      width: 56px;
+      height: 34px;
       font-size: 8px;
     }
 
-    /* Fila inferior: YOUTUBE, GOOGLE, TIKTOK, TECLADO */
     .btn-youtube {
       position: absolute;
       bottom: 8px;
       left: 8px;
-      width: 56px;
-      height: 36px;
+      width: 54px;
+      height: 34px;
       font-size: 8px;
       background: #d9232e;
       border-color: rgba(255, 130, 138, 0.55);
@@ -154,9 +152,9 @@
     .btn-google {
       position: absolute;
       bottom: 8px;
-      left: 68px;
-      width: 54px;
-      height: 36px;
+      left: 66px;
+      width: 52px;
+      height: 34px;
       font-size: 8px;
       background: #f3f4f6;
       color: #111827;
@@ -166,9 +164,9 @@
     .btn-tiktok {
       position: absolute;
       bottom: 8px;
-      left: 126px;
-      width: 54px;
-      height: 36px;
+      left: 122px;
+      width: 52px;
+      height: 34px;
       font-size: 8px;
       background: #111318;
       color: #fff;
@@ -179,8 +177,8 @@
       position: absolute;
       bottom: 8px;
       right: 8px;
-      width: 58px;
-      height: 36px;
+      width: 56px;
+      height: 34px;
       font-size: 8px;
     }
 
@@ -190,23 +188,22 @@
       border-color: rgba(134, 239, 172, 0.85) !important;
     }
 
-    /* Teclado posicionado arriba de los botones inferiores */
     .eye-keyboard {
       position: absolute;
       left: 50%;
-      bottom: 50px;
+      bottom: 66px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
       flex-direction: column;
       gap: 2px;
-      padding: 5px;
+      padding: 4px 5px;
       border-radius: 22px;
       background: rgba(12, 12, 16, 0.9);
       border: 1.5px solid rgba(255, 255, 255, 0.22);
       pointer-events: auto;
-      width: 94%;
-      max-width: 300px;
+      width: 92%;
+      max-width: 280px;
     }
 
     .eye-keyboard.visible {
@@ -214,11 +211,11 @@
     }
 
     .typed-preview {
-      min-height: 18px;
+      min-height: 16px;
       padding: 1px 6px;
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.09);
-      font-size: 9px;
+      font-size: 8px;
       color: #e5e7eb;
       text-align: center;
       overflow: hidden;
@@ -233,19 +230,19 @@
     }
 
     .key-btn {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       font-size: 8px;
       border-radius: 14px;
     }
 
     .key-wide {
-      width: 44px;
+      width: 40px;
       font-size: 7px;
     }
 
     .key-space {
-      width: 64px;
+      width: 58px;
       font-size: 7px;
     }
 
@@ -283,7 +280,6 @@
   <div id="dwellReticle" class="dwell-reticle"></div>
 
   <div id="vrStage" class="vr-stage">
-    <!-- IZQUIERDA -->
     <div class="eye-panel" data-eye="left">
       <video id="videoLeft" autoplay playsinline muted></video>
       <canvas id="canvasLeft"></canvas>
@@ -302,7 +298,6 @@
       </div>
     </div>
 
-    <!-- DERECHA -->
     <div class="eye-panel" data-eye="right">
       <video id="videoRight" autoplay playsinline muted></video>
       <canvas id="canvasRight"></canvas>
