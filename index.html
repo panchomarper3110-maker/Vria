@@ -41,7 +41,7 @@
       height: 100%;
       overflow: hidden;
       background: #000;
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .eye-panel:last-child {
@@ -61,29 +61,27 @@
       transform: scaleX(-1);
     }
 
-    /* Mano siempre por delante del teclado y sin bloquear toques */
     canvas {
       z-index: 30;
       pointer-events: none;
       transform: scaleX(-1);
     }
 
-    .hud-layer {
-      position: fixed;
+    .eye-hud {
+      position: absolute;
       inset: 0;
       z-index: 20;
       pointer-events: none;
     }
 
-    /* Botones cuadrados con esquinas redondeadas */
-    .vr-btn, .key-btn, .win-btn {
+    .vr-btn, .key-btn {
       pointer-events: auto;
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       border-radius: 22px;
       background: rgba(24, 24, 28, 0.88);
       color: #fff;
       font-weight: 700;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -92,69 +90,69 @@
       transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
-    .vr-btn:active, .key-btn:active, .win-btn:active {
+    .vr-btn:active, .key-btn:active {
       transform: scale(0.95);
     }
 
     .btn-camara {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      width: 96px;
-      height: 68px;
-      font-size: 13px;
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 72px;
+      height: 48px;
+      font-size: 10px;
       background: #1e6bff;
       border-color: rgba(140, 185, 255, 0.6);
     }
 
     .btn-reiniciar {
-      position: fixed;
-      top: 16px;
-      left: 122px;
-      width: 104px;
-      height: 68px;
-      font-size: 13px;
+      position: absolute;
+      top: 12px;
+      left: 90px;
+      width: 78px;
+      height: 48px;
+      font-size: 10px;
     }
 
     .btn-manos {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      width: 96px;
-      height: 68px;
-      font-size: 13px;
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 72px;
+      height: 48px;
+      font-size: 10px;
     }
 
     .btn-youtube {
-      position: fixed;
-      bottom: 16px;
-      left: 16px;
-      width: 102px;
-      height: 68px;
-      font-size: 13px;
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      width: 76px;
+      height: 48px;
+      font-size: 10px;
       background: #d9232e;
       border-color: rgba(255, 130, 138, 0.55);
     }
 
     .btn-google {
-      position: fixed;
-      bottom: 16px;
-      left: 128px;
-      width: 98px;
-      height: 68px;
-      font-size: 13px;
+      position: absolute;
+      bottom: 12px;
+      left: 94px;
+      width: 74px;
+      height: 48px;
+      font-size: 10px;
       background: #f3f4f6;
       color: #111827;
       border-color: rgba(255, 255, 255, 0.8);
     }
 
     .btn-teclado {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      width: 98px;
-      height: 68px;
-      font-size: 13px;
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      width: 76px;
+      height: 48px;
+      font-size: 10px;
     }
 
     .active-mode {
@@ -163,19 +161,18 @@
       border-color: rgba(134, 239, 172, 0.8) !important;
     }
 
-    /* Teclado flotante */
     .hand-keyboard {
       position: fixed;
       left: 50%;
-      bottom: 94px;
+      bottom: 68px;
       transform: translateX(-50%);
       z-index: 25;
       display: none;
       flex-direction: column;
-      gap: 6px;
-      padding: 10px;
-      border-radius: 24px;
-      background: rgba(12, 12, 16, 0.86);
+      gap: 4px;
+      padding: 8px;
+      border-radius: 22px;
+      background: rgba(12, 12, 16, 0.88);
       border: 1.5px solid rgba(255, 255, 255, 0.2);
       pointer-events: auto;
       max-width: 94vw;
@@ -186,11 +183,11 @@
     }
 
     .typed-preview {
-      min-height: 28px;
-      padding: 4px 10px;
+      min-height: 24px;
+      padding: 3px 8px;
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.08);
-      font-size: 14px;
+      font-size: 12px;
       color: #e5e7eb;
       text-align: center;
       overflow: hidden;
@@ -200,127 +197,25 @@
 
     .key-row {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       justify-content: center;
     }
 
     .key-btn {
-      width: 38px;
-      height: 40px;
-      font-size: 13px;
+      width: 30px;
+      height: 32px;
+      font-size: 11px;
       border-radius: 14px;
     }
 
     .key-wide {
-      width: 82px;
-      font-size: 11px;
+      width: 68px;
+      font-size: 10px;
     }
 
     .key-space {
-      width: 140px;
-      font-size: 11px;
-    }
-
-    /* Ventana flotante de apps en modo VR (SBS) */
-    .vr-window-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      display: none;
-      flex-direction: row;
-      background: rgba(0, 0, 0, 0.65);
-      pointer-events: auto;
-    }
-
-    .vr-window-overlay.open {
-      display: flex;
-    }
-
-    .vr-eye-window-slot {
-      width: 50%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .vr-floating-window {
-      width: 92%;
-      height: 82%;
-      border-radius: 22px;
-      background: #141418;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
-    }
-
-    .vr-window-bar {
-      height: 44px;
-      padding: 0 10px;
-      background: rgba(30, 30, 38, 0.96);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .vr-window-title {
-      font-size: 12px;
-      font-weight: 700;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .vr-window-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .win-btn {
-      height: 30px;
-      padding: 0 10px;
-      font-size: 11px;
-      border-radius: 12px;
-    }
-
-    .win-btn-close {
-      background: #dc2626;
-      border-color: rgba(254, 202, 202, 0.6);
-    }
-
-    .vr-window-body {
-      position: relative;
-      flex: 1;
-      background: #0b0b0e;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .vr-window-frame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fff;
-    }
-
-    .vr-window-fallback {
-      position: absolute;
-      inset: 0;
-      padding: 16px;
-      background: #141418;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      text-align: center;
-      font-size: 12px;
-      color: #d1d5db;
+      width: 110px;
+      font-size: 10px;
     }
   </style>
 </head>
@@ -329,75 +224,39 @@
     <div class="eye-panel">
       <video id="videoLeft" autoplay playsinline muted></video>
       <canvas id="canvasLeft"></canvas>
+      <div class="eye-hud">
+        <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
+        <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
+        <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
+        <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
+        <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
+        <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
+      </div>
     </div>
+
     <div class="eye-panel">
       <video id="videoRight" autoplay playsinline muted></video>
       <canvas id="canvasRight"></canvas>
+      <div class="eye-hud">
+        <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
+        <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
+        <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
+        <button class="vr-btn btn-youtube js-youtube" type="button">YOUTUBE</button>
+        <button class="vr-btn btn-google js-google" type="button">GOOGLE</button>
+        <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
+      </div>
     </div>
   </div>
 
-  <div class="hud-layer">
-    <button id="btnCamara" class="vr-btn btn-camara" type="button">CÁMARA</button>
-    <button id="btnReiniciar" class="vr-btn btn-reiniciar" type="button">REINICIAR</button>
-    <button id="btnManos" class="vr-btn btn-manos active-mode" type="button">MANOS</button>
-
-    <button id="btnYoutube" class="vr-btn btn-youtube" type="button">YOUTUBE</button>
-    <button id="btnGoogle" class="vr-btn btn-google" type="button">GOOGLE</button>
-    <button id="btnTeclado" class="vr-btn btn-teclado active-mode" type="button">TECLADO</button>
-
-    <div id="handKeyboard" class="hand-keyboard visible">
-      <div id="typedPreview" class="typed-preview"></div>
-      <div id="keysContainer"></div>
-    </div>
-  </div>
-
-  <!-- Ventana flotante duplicada para vista VR (SBS) -->
-  <div id="vrWindowOverlay" class="vr-window-overlay">
-    <div class="vr-eye-window-slot">
-      <div class="vr-floating-window">
-        <div class="vr-window-bar">
-          <span id="winTitleLeft" class="vr-window-title">VENTANA VR</span>
-          <div class="vr-window-actions">
-            <button class="win-btn btn-open-ext" type="button">ABRIR</button>
-            <button class="win-btn win-btn-close btn-close-win" type="button">X</button>
-          </div>
-        </div>
-        <div class="vr-window-body">
-          <iframe class="vr-window-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-          <div class="vr-window-fallback">
-            <span>Si este sitio bloquea la ventana integrada, usa <b>ABRIR</b>.</span>
-            <button class="win-btn btn-open-ext" type="button">ABRIR EN VENTANA</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="vr-eye-window-slot">
-      <div class="vr-floating-window">
-        <div class="vr-window-bar">
-          <span id="winTitleRight" class="vr-window-title">VENTANA VR</span>
-          <div class="vr-window-actions">
-            <button class="win-btn btn-open-ext" type="button">ABRIR</button>
-            <button class="win-btn win-btn-close btn-close-win" type="button">X</button>
-          </div>
-        </div>
-        <div class="vr-window-body">
-          <iframe class="vr-window-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-          <div class="vr-window-fallback">
-            <span>Si este sitio bloquea la ventana integrada, usa <b>ABRIR</b>.</span>
-            <button class="win-btn btn-open-ext" type="button">ABRIR EN VENTANA</button>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div id="handKeyboard" class="hand-keyboard visible">
+    <div id="typedPreview" class="typed-preview"></div>
+    <div id="keysContainer"></div>
   </div>
 
   <script>
-    // Activos por defecto al iniciar
     let handDetectionEnabled = true;
     let keyboardEnabled = true;
     let cameraStream = null;
-    let currentAppUrl = "";
 
     const vrStage = document.getElementById("vrStage");
     const videoLeft = document.getElementById("videoLeft");
@@ -407,27 +266,29 @@
     const ctxLeft = canvasLeft.getContext("2d");
     const ctxRight = canvasRight.getContext("2d");
 
-    const btnCamara = document.getElementById("btnCamara");
-    const btnReiniciar = document.getElementById("btnReiniciar");
-    const btnManos = document.getElementById("btnManos");
-    const btnYoutube = document.getElementById("btnYoutube");
-    const btnGoogle = document.getElementById("btnGoogle");
-    const btnTeclado = document.getElementById("btnTeclado");
+    const btnsCamara = document.querySelectorAll(".js-camara");
+    const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
+    const btnsManos = document.querySelectorAll(".js-manos");
+    const btnsYoutube = document.querySelectorAll(".js-youtube");
+    const btnsGoogle = document.querySelectorAll(".js-google");
+    const btnsTeclado = document.querySelectorAll(".js-teclado");
 
     const handKeyboard = document.getElementById("handKeyboard");
     const keysContainer = document.getElementById("keysContainer");
     const typedPreview = document.getElementById("typedPreview");
-
-    const vrWindowOverlay = document.getElementById("vrWindowOverlay");
-    const winTitleLeft = document.getElementById("winTitleLeft");
-    const winTitleRight = document.getElementById("winTitleRight");
-    const windowFrames = document.querySelectorAll(".vr-window-frame");
 
     const ROWS = [
       ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
       ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
       ["Z", "X", "C", "V", "B", "N", "M", "BORRAR"]
     ];
+
+    function syncModeButtons() {
+      btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
+      btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
+      btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
+      handKeyboard.classList.toggle("visible", keyboardEnabled);
+    }
 
     function syncCanvasSize() {
       [canvasLeft, canvasRight].forEach((c) => {
@@ -439,6 +300,13 @@
     function clearHandCanvas() {
       ctxLeft.clearRect(0, 0, canvasLeft.width, canvasLeft.height);
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
+    }
+
+    function launchAppDirect(url) {
+      const opened = window.open(url, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        window.location.assign(url);
+      }
     }
 
     function buildKeyboard() {
@@ -470,7 +338,7 @@
       ytKey.type = "button";
       ytKey.className = "key-btn key-wide";
       ytKey.textContent = "YOUTUBE";
-      ytKey.addEventListener("click", () => openAppWindow("YOUTUBE", "https://m.youtube.com"));
+      ytKey.addEventListener("click", () => launchAppDirect("https://m.youtube.com"));
 
       const spaceKey = document.createElement("button");
       spaceKey.type = "button";
@@ -487,7 +355,7 @@
       goKey.addEventListener("click", () => {
         const q = encodeURIComponent(typedPreview.textContent.trim());
         const url = q ? `https://www.google.com/search?q=${q}` : "https://www.google.com";
-        openAppWindow("GOOGLE", url);
+        launchAppDirect(url);
       });
 
       bottomRow.append(ytKey, spaceKey, goKey);
@@ -500,8 +368,8 @@
         cameraStream = null;
         videoLeft.srcObject = null;
         videoRight.srcObject = null;
-        btnCamara.classList.remove("active-mode");
         clearHandCanvas();
+        syncModeButtons();
         return;
       }
 
@@ -513,7 +381,7 @@
         });
         videoLeft.srcObject = cameraStream;
         videoRight.srcObject = cameraStream;
-        btnCamara.classList.add("active-mode");
+        syncModeButtons();
       } catch (err) {
         alert("No se pudo activar la cámara. Revisa los permisos del navegador.");
       }
@@ -522,64 +390,28 @@
     function resetVrView() {
       vrStage.classList.toggle("flipped");
       typedPreview.textContent = "";
-      closeAppWindow();
       clearHandCanvas();
     }
 
-    function openAppWindow(title, url) {
-      currentAppUrl = url;
-      winTitleLeft.textContent = title;
-      winTitleRight.textContent = title;
-      windowFrames.forEach((frame) => {
-        frame.src = url;
-      });
-      vrWindowOverlay.classList.add("open");
-    }
-
-    function closeAppWindow() {
-      vrWindowOverlay.classList.remove("open");
-      windowFrames.forEach((frame) => {
-        frame.src = "about:blank";
-      });
-    }
-
-    document.querySelectorAll(".btn-close-win").forEach((btn) => {
-      btn.addEventListener("click", closeAppWindow);
-    });
-
-    document.querySelectorAll(".btn-open-ext").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!currentAppUrl) return;
-        window.open(currentAppUrl, "vriaAppWindow", "width=800,height=600,noopener");
-      });
-    });
-
-    btnCamara.addEventListener("click", toggleCamera);
-    btnReiniciar.addEventListener("click", resetVrView);
-
-    btnManos.addEventListener("click", () => {
+    btnsCamara.forEach((b) => b.addEventListener("click", toggleCamera));
+    btnsReiniciar.forEach((b) => b.addEventListener("click", resetVrView));
+    btnsManos.forEach((b) => b.addEventListener("click", () => {
       handDetectionEnabled = !handDetectionEnabled;
-      btnManos.classList.toggle("active-mode", handDetectionEnabled);
       if (!handDetectionEnabled) clearHandCanvas();
-    });
-
-    btnTeclado.addEventListener("click", () => {
+      syncModeButtons();
+    }));
+    btnsTeclado.forEach((b) => b.addEventListener("click", () => {
       keyboardEnabled = !keyboardEnabled;
-      btnTeclado.classList.toggle("active-mode", keyboardEnabled);
-      handKeyboard.classList.toggle("visible", keyboardEnabled);
-    });
-
-    btnYoutube.addEventListener("click", () => openAppWindow("YOUTUBE", "https://m.youtube.com"));
-    btnGoogle.addEventListener("click", () => openAppWindow("GOOGLE", "https://www.google.com"));
+      syncModeButtons();
+    }));
+    btnsYoutube.forEach((b) => b.addEventListener("click", () => launchAppDirect("https://m.youtube.com")));
+    btnsGoogle.forEach((b) => b.addEventListener("click", () => launchAppDirect("https://www.google.com")));
 
     window.addEventListener("resize", syncCanvasSize);
 
-    // Inicialización con TECLADO y MANOS activos
     buildKeyboard();
     syncCanvasSize();
-    handKeyboard.classList.toggle("visible", keyboardEnabled);
-    btnTeclado.classList.toggle("active-mode", keyboardEnabled);
-    btnManos.classList.toggle("active-mode", handDetectionEnabled);
+    syncModeButtons();
   </script>
 </body>
 </html>
