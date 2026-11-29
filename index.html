@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Zoom con Manos</title>
+  <title>Vria VR - YouTube y TikTok Full</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -77,9 +77,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
-      padding: 12px 14px 48px;
-      background: linear-gradient(to top, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.35) 55%, transparent 100%);
+      gap: 5px;
+      padding: 10px 12px 46px;
+      background: linear-gradient(to top, rgba(9, 9, 11, 0.95) 0%, rgba(9, 9, 11, 0.45) 55%, transparent 100%);
       text-align: center;
       pointer-events: none;
     }
@@ -88,21 +88,25 @@
       display: flex;
     }
 
-    .app-fallback .vr-btn {
+    .app-fallback .fallback-actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
       pointer-events: auto;
     }
 
     .fallback-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       color: #f8fafc;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
 
     .fallback-sub {
-      font-size: 8.5px;
+      font-size: 8px;
       color: #e2e8f0;
-      max-width: 230px;
+      max-width: 240px;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
 
@@ -259,12 +263,17 @@
       display: inline-flex;
     }
 
-    .btn-abrir-directo {
-      padding: 6px 12px;
-      height: 26px;
-      font-size: 7.5px;
+    .btn-abrir-directo, .btn-reintentar-app {
+      padding: 4px 9px;
+      height: 24px;
+      font-size: 7px;
       background: #2563eb;
       border-color: rgba(147, 197, 253, 0.8);
+    }
+
+    .btn-reintentar-app {
+      background: #0f766e;
+      border-color: rgba(94, 234, 212, 0.8);
     }
 
     .active-mode {
@@ -350,11 +359,14 @@
   <div id="vrStage" class="vr-stage">
     <div class="eye-panel" data-eye="left">
       <video id="videoLeft" autoplay playsinline muted></video>
-      <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
+      <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
       <div class="app-fallback js-app-fallback">
         <div class="fallback-title js-fallback-title">APP</div>
-        <div class="fallback-sub js-fallback-sub">Si el marco interno no carga, usa ABRIR AQUÍ.</div>
-        <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+        <div class="fallback-sub js-fallback-sub">Modo híbrido activado.</div>
+        <div class="fallback-actions">
+          <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">MODO / RECARGAR</button>
+          <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+        </div>
       </div>
       <div class="vr-lens-mask"></div>
       <div class="sync-touch-layer js-sync-layer"></div>
@@ -378,11 +390,14 @@
 
     <div class="eye-panel" data-eye="right">
       <video id="videoRight" autoplay playsinline muted></video>
-      <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
+      <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; accelerometer; gyroscope"></iframe>
       <div class="app-fallback js-app-fallback">
         <div class="fallback-title js-fallback-title">APP</div>
-        <div class="fallback-sub js-fallback-sub">Si el marco interno no carga, usa ABRIR AQUÍ.</div>
-        <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+        <div class="fallback-sub js-fallback-sub">Modo híbrido activado.</div>
+        <div class="fallback-actions">
+          <button class="vr-btn btn-reintentar-app js-reintentar-app" type="button">MODO / RECARGAR</button>
+          <button class="vr-btn btn-abrir-directo js-abrir-directo" type="button">ABRIR AQUÍ</button>
+        </div>
       </div>
       <div class="vr-lens-mask"></div>
       <div class="sync-touch-layer js-sync-layer"></div>
@@ -416,6 +431,8 @@
     let typedText = "";
     let embeddedAppActive = false;
     let fallbackVisible = false;
+    let currentAppName = "";
+    let appSubMode = 0;
     let currentDirectUrl = "https://www.google.com";
     let lastHandTouchTime = 0;
     let lastHandTouchedEl = null;
@@ -446,6 +463,7 @@
     const btnsTiktok = document.querySelectorAll(".js-tiktok");
     const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
     const btnsAbrirDirecto = document.querySelectorAll(".js-abrir-directo");
+    const btnsReintentarApp = document.querySelectorAll(".js-reintentar-app");
     const appEmbeds = document.querySelectorAll(".js-app-embed");
     const appFallbacks = document.querySelectorAll(".js-app-fallback");
     const fallbackTitles = document.querySelectorAll(".js-fallback-title");
@@ -530,11 +548,12 @@
       ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
     }
 
-    function buildTiktokFrameHtml(queryText) {
+    function buildInteractivePortalHtml(platform, queryText, directUrl, modeLabel) {
       const cleanQuery = queryText.trim();
-      const targetSearchUrl = cleanQuery
-        ? `https://www.tiktok.com/search?q=${encodeURIComponent(cleanQuery)}`
-        : "https://www.tiktok.com/explore";
+      const isYT = platform === "youtube";
+      const accent = isYT ? "#ef4444" : "#25f4ee";
+      const badge = isYT ? "YOUTUBE VR" : "TIKTOK VR";
+      const safeQuery = cleanQuery.replace(/</g, "&lt;");
 
       return `<!DOCTYPE html>
 <html lang="es">
@@ -553,73 +572,68 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 12px;
       text-align: center;
     }
-    .card {
+    .box {
       width: 100%;
-      max-width: 240px;
-      padding: 14px;
+      max-width: 245px;
+      padding: 12px;
       border-radius: 22px;
       background: #141418;
-      border: 1.5px solid rgba(37, 244, 238, 0.55);
-      box-shadow: 0 0 20px rgba(254, 44, 85, 0.22);
+      border: 1.5px solid ${accent};
     }
-    .badge {
-      display: inline-block;
-      font-size: 9px;
+    .tag {
+      font-size: 8.5px;
       font-weight: 800;
       letter-spacing: 0.6px;
-      color: #25f4ee;
-      margin-bottom: 6px;
+      color: ${accent};
+      margin-bottom: 4px;
     }
-    .title {
-      font-size: 13px;
+    .ttl {
+      font-size: 12px;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
-    .query {
-      font-size: 10px;
-      color: #fda4af;
-      margin-bottom: 10px;
+    .q {
+      font-size: 9px;
+      color: #fde047;
+      margin-bottom: 8px;
       word-break: break-word;
     }
-    .note {
-      font-size: 8.5px;
-      line-height: 1.35;
+    .info {
+      font-size: 8px;
+      line-height: 1.3;
       color: #cbd5e1;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .go-btn {
+    .btn {
       display: inline-block;
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 16px;
-      background: #fe2c55;
+      background: ${isYT ? "#dc2626" : "#fe2c55"};
       color: #fff;
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 800;
       text-decoration: none;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">TIKTOK VR</div>
-    <div class="title">${cleanQuery ? "Búsqueda lista" : "Explorar TikTok"}</div>
-    ${cleanQuery ? `<div class="query">"${cleanQuery.replace(/</g, "&lt;")}"</div>` : ""}
-    <div class="note">TikTok bloquea su carga directa dentro de ventanas embebidas en el navegador. Toca el botón para abrirlo ahora.</div>
-    <a class="go-btn" href="${targetSearchUrl}" target="_top" rel="noopener">ENTRAR A TIKTOK</a>
+  <div class="box">
+    <div class="tag">${badge} • ${modeLabel}</div>
+    <div class="ttl">${cleanQuery ? "Búsqueda lista" : "Acceso directo"}</div>
+    ${safeQuery ? `<div class="q">"${safeQuery}"</div>` : ""}
+    <div class="info">Si la ventana directa no muestra contenido por seguridad del sitio, toca el botón para abrirlo.</div>
+    <a class="btn" href="${directUrl}" target="_top" rel="noopener">ABRIR ${isYT ? "YOUTUBE" : "TIKTOK"}</a>
   </div>
 </body>
 </html>`;
     }
 
-    function openAppDualVR(appName) {
+    function applyAppModeSource(appName, subModeIndex) {
       const rawQuery = typedText.trim();
       const q = encodeURIComponent(rawQuery || "tendencias");
-      resetDualEyeTransform();
-      embeddedAppActive = true;
-      fallbackVisible = false;
 
       if (appName === "google") {
         currentDirectUrl = rawQuery
@@ -628,49 +642,113 @@
         const googleEmbedUrl = rawQuery
           ? `https://www.google.com/search?igu=1&q=${encodeURIComponent(rawQuery)}`
           : "https://www.google.com/webhp?igu=1";
+        fallbackVisible = false;
         appEmbeds.forEach((frame) => {
           frame.removeAttribute("srcdoc");
           frame.src = googleEmbedUrl;
         });
       } else if (appName === "youtube") {
-        currentDirectUrl = rawQuery
-          ? `https://m.youtube.com/results?search_query=${q}`
-          : "https://m.youtube.com";
+        const ytModes = [
+          {
+            label: "EMBED",
+            url: `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1`,
+            direct: rawQuery ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com",
+            useSrcdoc: false
+          },
+          {
+            label: "MÓVIL",
+            url: rawQuery ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com",
+            direct: rawQuery ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com",
+            useSrcdoc: false
+          },
+          {
+            label: "TARJETA",
+            url: "",
+            direct: rawQuery ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com",
+            useSrcdoc: true
+          }
+        ];
+        const chosen = ytModes[subModeIndex % ytModes.length];
+        currentDirectUrl = chosen.direct;
+        fallbackVisible = true;
         fallbackTitles.forEach((el) => {
-          el.textContent = rawQuery ? `YOUTUBE: ${rawQuery}` : "YOUTUBE VR";
+          el.textContent = rawQuery ? `YOUTUBE (${chosen.label}): ${rawQuery}` : `YOUTUBE (${chosen.label})`;
         });
         fallbackSubs.forEach((el) => {
-          el.textContent = "Si el reproductor interno no carga, toca ABRIR AQUÍ.";
+          el.textContent = "Cambia de modo o toca ABRIR AQUÍ si el marco interno queda bloqueado.";
         });
-        fallbackVisible = true;
         appEmbeds.forEach((frame) => {
-          frame.removeAttribute("srcdoc");
-          frame.src = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1`;
+          if (chosen.useSrcdoc) {
+            frame.src = "about:blank";
+            frame.srcdoc = buildInteractivePortalHtml("youtube", rawQuery, chosen.direct, chosen.label);
+          } else {
+            frame.removeAttribute("srcdoc");
+            frame.src = chosen.url;
+          }
         });
       } else if (appName === "tiktok") {
-        currentDirectUrl = rawQuery
-          ? `https://www.tiktok.com/search?q=${q}`
-          : "https://www.tiktok.com/explore";
+        const ttModes = [
+          {
+            label: "EXPLORE",
+            url: rawQuery ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com/explore",
+            direct: rawQuery ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com/explore",
+            useSrcdoc: false
+          },
+          {
+            label: "MÓVIL",
+            url: rawQuery ? `https://m.tiktok.com/search?q=${q}` : "https://m.tiktok.com/explore",
+            direct: rawQuery ? `https://m.tiktok.com/search?q=${q}` : "https://m.tiktok.com/explore",
+            useSrcdoc: false
+          },
+          {
+            label: "TARJETA",
+            url: "",
+            direct: rawQuery ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com/explore",
+            useSrcdoc: true
+          }
+        ];
+        const chosen = ttModes[subModeIndex % ttModes.length];
+        currentDirectUrl = chosen.direct;
+        fallbackVisible = true;
         fallbackTitles.forEach((el) => {
-          el.textContent = rawQuery ? `TIKTOK: ${rawQuery}` : "TIKTOK VR";
+          el.textContent = rawQuery ? `TIKTOK (${chosen.label}): ${rawQuery}` : `TIKTOK (${chosen.label})`;
         });
         fallbackSubs.forEach((el) => {
-          el.textContent = "Usa ABRIR AQUÍ para cargar TikTok directo sin bloqueo de marco.";
+          el.textContent = "Toca MODO / RECARGAR para alternar vista o ABRIR AQUÍ para entrar directo.";
         });
-        fallbackVisible = true;
-        const tiktokDoc = buildTiktokFrameHtml(rawQuery);
         appEmbeds.forEach((frame) => {
-          frame.src = "about:blank";
-          frame.srcdoc = tiktokDoc;
+          if (chosen.useSrcdoc) {
+            frame.src = "about:blank";
+            frame.srcdoc = buildInteractivePortalHtml("tiktok", rawQuery, chosen.direct, chosen.label);
+          } else {
+            frame.removeAttribute("srcdoc");
+            frame.src = chosen.url;
+          }
         });
       }
 
       syncModeButtons();
     }
 
+    function openAppDualVR(appName) {
+      currentAppName = appName;
+      appSubMode = 0;
+      resetDualEyeTransform();
+      embeddedAppActive = true;
+      applyAppModeSource(appName, appSubMode);
+    }
+
+    function cycleAppModeOrReload() {
+      if (!currentAppName) return;
+      appSubMode += 1;
+      applyAppModeSource(currentAppName, appSubMode);
+    }
+
     function closeAppFrame() {
       embeddedAppActive = false;
       fallbackVisible = false;
+      currentAppName = "";
+      appSubMode = 0;
       resetDualEyeTransform();
       appEmbeds.forEach((frame) => {
         frame.removeAttribute("srcdoc");
@@ -1034,6 +1112,10 @@
     btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       closeAppFrame();
+    }));
+    btnsReintentarApp.forEach((b) => b.addEventListener("click", () => {
+      flashTouch(b);
+      cycleAppModeOrReload();
     }));
     btnsAbrirDirecto.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
