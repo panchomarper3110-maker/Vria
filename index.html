@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - Lista YouTube, Google y TikTok</title>
+  <title>Vria VR - Botones y Logos en Cada Ojo</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -186,7 +186,6 @@
       font-size: 7.5px;
     }
 
-    /* Lista vertical de apps abajo a la izquierda */
     .app-list-menu {
       position: absolute;
       bottom: 12px;
@@ -199,15 +198,24 @@
     }
 
     .app-list-btn {
-      width: 68px;
-      height: 20px;
-      font-size: 7px;
+      width: 78px;
+      height: 22px;
+      font-size: 6.8px;
       border-radius: 10px;
+      gap: 4px;
+      padding: 0 6px;
+      justify-content: flex-start;
+    }
+
+    .app-logo-svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
     }
 
     .btn-youtube {
-      background: #d9232e;
-      border-color: rgba(255, 130, 138, 0.65);
+      background: #1c1917;
+      border-color: rgba(248, 113, 113, 0.8);
     }
 
     .btn-google {
@@ -225,7 +233,7 @@
     .btn-cerrar-app {
       position: absolute;
       bottom: 12px;
-      left: 88px;
+      left: 98px;
       width: 48px;
       height: 24px;
       font-size: 7px;
@@ -334,9 +342,29 @@
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
-          <button class="app-list-btn btn-youtube js-youtube" type="button">1. YOUTUBE</button>
-          <button class="app-list-btn btn-google js-google" type="button">2. GOOGLE</button>
-          <button class="app-list-btn btn-tiktok js-tiktok" type="button">3. TIKTOK</button>
+          <button class="app-list-btn btn-youtube js-youtube" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
+              <polygon points="10,9 15.5,12 10,15" fill="#ffffff"/>
+            </svg>
+            <span>YOUTUBE</span>
+          </button>
+          <button class="app-list-btn btn-google js-google" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z"/>
+              <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H3.4v2.6C5.1 19.7 8.3 22 12 22z"/>
+              <path fill="#FBBC05" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H3.4C2.5 9.4 2 11.2 2 12s.5 2.6 1.4 4.3l2.8-2.6z"/>
+              <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.3 2 5.1 4.3 3.4 7.7l2.8 2.6C7 7.8 9.3 6 12 6z"/>
+            </svg>
+            <span>GOOGLE</span>
+          </button>
+          <button class="app-list-btn btn-tiktok js-tiktok" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#25F4EE" d="M14.8 3h2.8c.2 1.7 1.2 2.9 2.9 3.2v2.7c-1.1 0-2.1-.3-3-.9v6.5a5.6 5.6 0 1 1-5.6-5.6c.4 0 .8 0 1.2.1v2.9a2.8 2.8 0 1 0 1.7 2.6V3z"/>
+              <path fill="#FE2C55" d="M13.5 3h1.3v11.4a2.8 2.8 0 0 1-2.8 2.8c-.6 0-1.2-.2-1.7-.5a2.8 2.8 0 0 0 3.2-2.3V3z"/>
+            </svg>
+            <span>TIKTOK</span>
+          </button>
         </div>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
@@ -362,9 +390,29 @@
         <button class="vr-btn btn-teclado js-teclado active-mode" type="button">TECLADO</button>
         <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
         <div class="app-list-menu">
-          <button class="app-list-btn btn-youtube js-youtube" type="button">1. YOUTUBE</button>
-          <button class="app-list-btn btn-google js-google" type="button">2. GOOGLE</button>
-          <button class="app-list-btn btn-tiktok js-tiktok" type="button">3. TIKTOK</button>
+          <button class="app-list-btn btn-youtube js-youtube" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
+              <polygon points="10,9 15.5,12 10,15" fill="#ffffff"/>
+            </svg>
+            <span>YOUTUBE</span>
+          </button>
+          <button class="app-list-btn btn-google js-google" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z"/>
+              <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H3.4v2.6C5.1 19.7 8.3 22 12 22z"/>
+              <path fill="#FBBC05" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H3.4C2.5 9.4 2 11.2 2 12s.5 2.6 1.4 4.3l2.8-2.6z"/>
+              <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.3 2 5.1 4.3 3.4 7.7l2.8 2.6C7 7.8 9.3 6 12 6z"/>
+            </svg>
+            <span>GOOGLE</span>
+          </button>
+          <button class="app-list-btn btn-tiktok js-tiktok" type="button">
+            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#25F4EE" d="M14.8 3h2.8c.2 1.7 1.2 2.9 2.9 3.2v2.7c-1.1 0-2.1-.3-3-.9v6.5a5.6 5.6 0 1 1-5.6-5.6c.4 0 .8 0 1.2.1v2.9a2.8 2.8 0 1 0 1.7 2.6V3z"/>
+              <path fill="#FE2C55" d="M13.5 3h1.3v11.4a2.8 2.8 0 0 1-2.8 2.8c-.6 0-1.2-.2-1.7-.5a2.8 2.8 0 0 0 3.2-2.3V3z"/>
+            </svg>
+            <span>TIKTOK</span>
+          </button>
         </div>
         <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
       </div>
