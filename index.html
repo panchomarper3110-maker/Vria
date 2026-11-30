@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - ?v=84</title>
+  <title>Vria VR - ?v=85</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -661,6 +661,10 @@
     let ytPaused = false;
     let ytMuted = false;
 
+    // Una sola instancia maestra de sync-touch-layer y app-embed compartida para ambos lados
+    let sharedMasterSyncLayer = null;
+    let sharedMasterIframe = null;
+
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
     const SPLASH_DURATION_MS = 2500;
     const TRACKING_INTERVAL_MS = 110;
@@ -851,6 +855,30 @@
       return `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0&enablejsapi=1${muteParam}`;
     }
 
+    function buildAppEmbedUrl(appName) {
+      const rawQuery = typedText.trim();
+      const q = encodeURIComponent(rawQuery);
+      if (appName === "youtube") {
+        return buildYoutubeEmbedUrl(ytMuted);
+      }
+      if (appName === "google") {
+        return rawQuery
+          ? `https://www.google.com/search?igu=1&q=${q}`
+          : "https://www.google.com/webhp?igu=1";
+      }
+      if (appName === "tiktok") {
+        return rawQuery
+          ? `https://www.tiktok.com/search?q=${q}`
+          : "https://www.tiktok.com/embed";
+      }
+      if (appName === "playstore") {
+        return rawQuery
+          ? `https://play.google.com/store/search?q=${q}&c=apps`
+          : "https://play.google.com/store/apps";
+      }
+      return "about:blank";
+    }
+
     function syncCanvasSize() {
       [canvasLeft, canvasRight].forEach((c) => {
         c.width = c.clientWidth || window.innerWidth / 2;
@@ -943,7 +971,7 @@
       if (appName === "playstore") {
         return rawQuery ? `https://play.google.com/store/search?q=${q}&c=apps` : "https://play.google.com/store";
       }
-      return "https://www.tiktok.com";
+      return rawQuery ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com";
     }
 
     function openUrlDirectly(url) {
@@ -987,53 +1015,52 @@
       });
     }
 
-    function ensureSingleSourceSharedAppElements(srcUrl = "") {
+    // Mantiene un solo par maestro (<iframe class="app-embed js-app-embed"> y <div class="sync-touch-layer js-sync-layer">)
+    // compartido para las dos columnas de apps (youtube, google, tiktok, playstore).
+    function ensureSingleSharedAppPair(srcUrl = "") {
       const leftLayer = document.querySelector('.eye-panel[data-eye="left"] .js-viewport .js-zoomable-layer');
       const rightLayer = document.querySelector('.eye-panel[data-eye="right"] .js-viewport .js-zoomable-layer');
       if (!leftLayer || !rightLayer) return;
 
-      const masterIframe = document.createElement("iframe");
-      masterIframe.className = "app-embed js-app-embed";
-      masterIframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture; web-share");
+      if (!sharedMasterIframe) {
+        sharedMasterIframe = document.createElement("iframe");
+        sharedMasterIframe.className = "app-embed js-app-embed";
+        sharedMasterIframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture; web-share");
+      }
+
+      if (!sharedMasterSyncLayer) {
+        sharedMasterSyncLayer = document.createElement("div");
+        sharedMasterSyncLayer.className = "sync-touch-layer js-sync-layer";
+      }
+
       if (srcUrl) {
-        masterIframe.src = srcUrl;
+        sharedMasterIframe.removeAttribute("srcdoc");
+        sharedMasterIframe.src = srcUrl;
       }
-      if (appBoxOpen) {
-        masterIframe.classList.add("visible");
-      }
+      sharedMasterIframe.classList.toggle("visible", appBoxOpen);
+      sharedMasterSyncLayer.classList.toggle("active", appBoxOpen && moveModeEnabled);
 
-      const masterSyncLayer = document.createElement("div");
-      masterSyncLayer.className = "sync-touch-layer js-sync-layer";
-      if (appBoxOpen && moveModeEnabled) {
-        masterSyncLayer.classList.add("active");
-      }
+      leftLayer.replaceChildren(sharedMasterIframe, sharedMasterSyncLayer);
 
-      leftLayer.replaceChildren(masterIframe, masterSyncLayer);
-
-      const mirrorIframe = masterIframe.cloneNode(true);
-      const mirrorSyncLayer = masterSyncLayer.cloneNode(true);
+      const mirrorIframe = sharedMasterIframe.cloneNode(true);
+      const mirrorSyncLayer = sharedMasterSyncLayer.cloneNode(true);
+      mirrorSyncLayer.dataset.syncBound = "";
       if (srcUrl) {
+        mirrorIframe.removeAttribute("srcdoc");
         mirrorIframe.src = srcUrl;
       }
+      mirrorIframe.classList.toggle("visible", appBoxOpen);
+      mirrorSyncLayer.classList.toggle("active", appBoxOpen && moveModeEnabled);
+
       rightLayer.replaceChildren(mirrorIframe, mirrorSyncLayer);
 
-      appEmbeds = [masterIframe, mirrorIframe];
-      syncLayers = [masterSyncLayer, mirrorSyncLayer];
+      appEmbeds = [sharedMasterIframe, mirrorIframe];
+      syncLayers = [sharedMasterSyncLayer, mirrorSyncLayer];
       bindSyncLayers();
     }
 
     function openAppInViewport(appName) {
       enableAccelerometer();
-      const rawQuery = typedText.trim();
-      const q = encodeURIComponent(rawQuery);
-      const extUrl = getExternalAppUrl(appName);
-
-      if (appName === "playstore" || appName === "tiktok") {
-        currentAppName = appName;
-        openUrlDirectly(extUrl);
-        return;
-      }
-
       currentAppName = appName;
       appBoxOpen = true;
       moveModeEnabled = false;
@@ -1045,17 +1072,16 @@
 
       const labelMap = {
         youtube: "YOUTUBE",
-        google: "GOOGLE"
+        google: "GOOGLE",
+        tiktok: "TIKTOK",
+        playstore: "PLAY STORE"
       };
       fallbackTexts.forEach((el) => {
         el.textContent = labelMap[appName] || appName.toUpperCase();
       });
 
-      const targetUrl = appName === "google"
-        ? (rawQuery ? `https://www.google.com/search?igu=1&q=${q}` : "https://www.google.com/webhp?igu=1")
-        : buildYoutubeEmbedUrl(ytMuted);
-
-      ensureSingleSourceSharedAppElements(targetUrl);
+      const targetUrl = buildAppEmbedUrl(appName);
+      ensureSingleSharedAppPair(targetUrl);
       syncModeButtons();
     }
 
@@ -1548,8 +1574,8 @@
     }));
     btnsYtReload.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      const nextUrl = buildYoutubeEmbedUrl(ytMuted);
-      ensureSingleSourceSharedAppElements(nextUrl);
+      const nextUrl = currentAppName ? buildAppEmbedUrl(currentAppName) : buildYoutubeEmbedUrl(ytMuted);
+      ensureSingleSharedAppPair(nextUrl);
       syncModeButtons();
     }));
     btnsYtExit.forEach((b) => b.addEventListener("click", () => {
@@ -1559,7 +1585,7 @@
 
     window.addEventListener("resize", syncCanvasSize);
 
-    ensureSingleSourceSharedAppElements("");
+    ensureSingleSharedAppPair("");
     bindSyncLayers();
     buildKeyboards();
     syncCanvasSize();
