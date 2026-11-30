@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - ?v=82</title>
+  <title>Vria VR - ?v=83</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -487,10 +487,7 @@
           <div class="splash-subtitle">MENÚ DE INICIO</div>
         </div>
         <video id="videoLeft" autoplay playsinline muted></video>
-        <div class="zoomable-layer js-zoomable-layer">
-          <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
-          <div class="sync-touch-layer js-sync-layer"></div>
-        </div>
+        <div class="zoomable-layer js-zoomable-layer"></div>
         <canvas id="canvasLeft"></canvas>
       </div>
       <div class="eye-hud">
@@ -562,10 +559,7 @@
           <div class="splash-subtitle">MENÚ DE INICIO</div>
         </div>
         <video id="videoRight" autoplay playsinline muted></video>
-        <div class="zoomable-layer js-zoomable-layer">
-          <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
-          <div class="sync-touch-layer js-sync-layer"></div>
-        </div>
+        <div class="zoomable-layer js-zoomable-layer"></div>
         <canvas id="canvasRight"></canvas>
       </div>
       <div class="eye-hud">
@@ -700,8 +694,8 @@
     const fallbackBanners = document.querySelectorAll(".js-fallback-banner");
     const fallbackTexts = document.querySelectorAll(".js-fallback-text");
     const btnsAbrirFuera = document.querySelectorAll(".js-abrir-fuera");
-    let appEmbeds = document.querySelectorAll(".js-app-embed");
-    let syncLayers = document.querySelectorAll(".js-sync-layer");
+    let appEmbeds = [];
+    let syncLayers = [];
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
     const statusPills = document.querySelectorAll(".js-status");
@@ -993,24 +987,39 @@
       });
     }
 
-    // Duplica el bloque del área de apps del ojo izquierdo al ojo derecho (modo espejo de estructura)
-    function cloneAppsAreaToRightEye() {
-      const leftPanel = document.querySelector('.eye-panel[data-eye="left"]');
-      const rightPanel = document.querySelector('.eye-panel[data-eye="right"]');
-      if (!leftPanel || !rightPanel) return;
-
-      const leftLayer = leftPanel.querySelector(".js-viewport .js-zoomable-layer");
-      const rightLayer = rightPanel.querySelector(".js-viewport .js-zoomable-layer");
+    // Crea un único bloque de iframe + sync-touch-layer en el ojo izquierdo y lo replica en espejo al derecho
+    function ensureSingleSourceSharedAppElements(srcUrl = "") {
+      const leftLayer = document.querySelector('.eye-panel[data-eye="left"] .js-viewport .js-zoomable-layer');
+      const rightLayer = document.querySelector('.eye-panel[data-eye="right"] .js-viewport .js-zoomable-layer');
       if (!leftLayer || !rightLayer) return;
 
-      const cloned = leftLayer.cloneNode(true);
-      cloned.querySelectorAll(".js-sync-layer").forEach((el) => {
-        el.dataset.syncBound = "";
-      });
-      rightLayer.replaceWith(cloned);
+      const masterIframe = document.createElement("iframe");
+      masterIframe.className = "app-embed js-app-embed";
+      masterIframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture; web-share");
+      if (srcUrl) {
+        masterIframe.src = srcUrl;
+      }
+      if (appBoxOpen) {
+        masterIframe.classList.add("visible");
+      }
 
-      appEmbeds = document.querySelectorAll(".js-app-embed");
-      syncLayers = document.querySelectorAll(".js-sync-layer");
+      const masterSyncLayer = document.createElement("div");
+      masterSyncLayer.className = "sync-touch-layer js-sync-layer";
+      if (appBoxOpen && moveModeEnabled) {
+        masterSyncLayer.classList.add("active");
+      }
+
+      leftLayer.replaceChildren(masterIframe, masterSyncLayer);
+
+      const mirrorIframe = masterIframe.cloneNode(true);
+      const mirrorSyncLayer = masterSyncLayer.cloneNode(true);
+      if (srcUrl) {
+        mirrorIframe.src = srcUrl;
+      }
+      rightLayer.replaceChildren(mirrorIframe, mirrorSyncLayer);
+
+      appEmbeds = [masterIframe, mirrorIframe];
+      syncLayers = [masterSyncLayer, mirrorSyncLayer];
       bindSyncLayers();
     }
 
@@ -1043,19 +1052,11 @@
         el.textContent = labelMap[appName] || appName.toUpperCase();
       });
 
-      const leftFrame = document.querySelector('.eye-panel[data-eye="left"] .js-app-embed');
-      if (leftFrame) {
-        leftFrame.removeAttribute("srcdoc");
-        if (appName === "google") {
-          leftFrame.src = rawQuery
-            ? `https://www.google.com/search?igu=1&q=${q}`
-            : "https://www.google.com/webhp?igu=1";
-        } else if (appName === "youtube") {
-          leftFrame.src = buildYoutubeEmbedUrl(ytMuted);
-        }
-      }
+      const targetUrl = appName === "google"
+        ? (rawQuery ? `https://www.google.com/search?igu=1&q=${q}` : "https://www.google.com/webhp?igu=1")
+        : buildYoutubeEmbedUrl(ytMuted);
 
-      cloneAppsAreaToRightEye();
+      ensureSingleSourceSharedAppElements(targetUrl);
       syncModeButtons();
     }
 
@@ -1549,9 +1550,8 @@
     btnsYtReload.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
       const nextUrl = buildYoutubeEmbedUrl(ytMuted);
-      appEmbeds.forEach((frame) => {
-        frame.src = nextUrl;
-      });
+      ensureSingleSourceSharedAppElements(nextUrl);
+      syncModeButtons();
     }));
     btnsYtExit.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
@@ -1560,6 +1560,7 @@
 
     window.addEventListener("resize", syncCanvasSize);
 
+    ensureSingleSourceSharedAppElements("");
     bindSyncLayers();
     buildKeyboards();
     syncCanvasSize();
