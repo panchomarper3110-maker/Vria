@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - ?v=85</title>
+  <title>Vria VR - ?v=87</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -111,6 +111,36 @@
       opacity: 1;
     }
 
+    /* Único iframe y única capa compartida para ambos lados */
+    .shared-dual-host {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46%;
+      height: 76%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      display: none;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: #111827;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    .shared-dual-host.visible {
+      display: block;
+    }
+
+    .shared-dual-transform {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
     .app-embed, .sync-touch-layer {
       position: absolute;
       inset: 0;
@@ -135,7 +165,7 @@
       left: 50%;
       top: 42px;
       transform: translateX(-50%);
-      z-index: 24;
+      z-index: 32;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -354,7 +384,7 @@
       left: 50%;
       bottom: 36px;
       transform: translateX(-50%);
-      z-index: 28;
+      z-index: 34;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -410,7 +440,7 @@
       left: 50%;
       top: 68px;
       transform: translateX(-50%);
-      z-index: 26;
+      z-index: 33;
       display: none;
       flex-direction: column;
       gap: 1.5px;
@@ -623,6 +653,13 @@
       </div>
       <div class="status-pill js-status">MANOS: LISTO</div>
     </div>
+
+    <div id="sharedDualHost" class="shared-dual-host">
+      <div id="sharedDualTransform" class="shared-dual-transform">
+        <iframe id="sharedAppIframe" class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
+        <div id="sharedSyncLayer" class="sync-touch-layer js-sync-layer"></div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -661,10 +698,6 @@
     let ytPaused = false;
     let ytMuted = false;
 
-    // Una sola instancia maestra de sync-touch-layer y app-embed compartida para ambos lados
-    let sharedMasterSyncLayer = null;
-    let sharedMasterIframe = null;
-
     const YT_DEFAULT_VIDEO = "dQw4w9WgXcQ";
     const SPLASH_DURATION_MS = 2500;
     const TRACKING_INTERVAL_MS = 110;
@@ -681,9 +714,13 @@
     const ctxLeft = canvasLeft.getContext("2d");
     const ctxRight = canvasRight.getContext("2d");
 
+    const sharedDualHost = document.getElementById("sharedDualHost");
+    const sharedDualTransform = document.getElementById("sharedDualTransform");
+    const sharedAppIframe = document.getElementById("sharedAppIframe");
+    const sharedSyncLayer = document.getElementById("sharedSyncLayer");
+
     const splashScreens = document.querySelectorAll(".js-splash");
     const viewports = document.querySelectorAll(".js-viewport");
-    const zoomableLayers = document.querySelectorAll(".js-zoomable-layer");
     const btnsCamara = document.querySelectorAll(".js-camara");
     const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
     const btnsManos = document.querySelectorAll(".js-manos");
@@ -698,8 +735,6 @@
     const fallbackBanners = document.querySelectorAll(".js-fallback-banner");
     const fallbackTexts = document.querySelectorAll(".js-fallback-text");
     const btnsAbrirFuera = document.querySelectorAll(".js-abrir-fuera");
-    let appEmbeds = [];
-    let syncLayers = [];
     const keyboards = document.querySelectorAll(".js-keyboard");
     const previews = document.querySelectorAll(".js-preview");
     const statusPills = document.querySelectorAll(".js-status");
@@ -742,11 +777,7 @@
     }
 
     function applyDualEyeTransform() {
-      const transformValue = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
-      zoomableLayers.forEach((layer) => {
-        layer.style.transform = transformValue;
-        layer.style.opacity = "1";
-      });
+      sharedDualTransform.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
     }
 
     function resetDualEyeTransform() {
@@ -786,8 +817,9 @@
       btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
       btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
       keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
+      sharedDualHost.classList.toggle("visible", appBoxOpen);
+      sharedAppIframe.classList.toggle("visible", appBoxOpen);
+      sharedSyncLayer.classList.toggle("active", appBoxOpen && moveModeEnabled);
       btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
       fallbackBanners.forEach((banner) => banner.classList.toggle("visible", appBoxOpen));
       syncYtRemoteVisibility();
@@ -836,13 +868,11 @@
     }
 
     function sendYoutubeCommand(funcName, args = []) {
-      appEmbeds.forEach((frame) => {
-        if (!frame.contentWindow) return;
-        frame.contentWindow.postMessage(
-          JSON.stringify({ event: "command", func: funcName, args }),
-          "*"
-        );
-      });
+      if (!sharedAppIframe.contentWindow) return;
+      sharedAppIframe.contentWindow.postMessage(
+        JSON.stringify({ event: "command", func: funcName, args }),
+        "*"
+      );
     }
 
     function buildYoutubeEmbedUrl(muted) {
@@ -853,6 +883,49 @@
         return `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1&enablejsapi=1${muteParam}`;
       }
       return `https://www.youtube.com/embed/${YT_DEFAULT_VIDEO}?autoplay=1&playsinline=1&rel=0&enablejsapi=1${muteParam}`;
+    }
+
+    function buildCopyrightSafeFeedDoc(appName) {
+      const customQuery = typedText.trim();
+      const safeCards = [
+        {
+          dur: "12:19",
+          title: customQuery ? `Prueba VR: ${customQuery} (Escena 1)` : "Exploración orbital en simulador propio",
+          channel: "@VriaDemo",
+          meta: "159 K · Sin copyright",
+          accent: "linear-gradient(135deg, #1d4ed8, #0f172a)"
+        },
+        {
+          dur: "27:15",
+          title: customQuery ? `Comparativa VR: ${customQuery} (Escena 2)` : "Reto de diseño: Interfaz básica vs VR",
+          channel: "@LaboratorioVR",
+          meta: "33 M · Contenido original",
+          accent: "linear-gradient(135deg, #047857, #064e3b)"
+        },
+        {
+          dur: "08:45",
+          title: "Modo espejo y controles sin giroscopio",
+          channel: "@EstudioVria",
+          meta: "42 K · Demo local",
+          accent: "linear-gradient(135deg, #7c2d12, #1c1917)"
+        }
+      ];
+
+      const itemsHtml = safeCards.map((c) => `
+        <div style="background:#18181b;border:1px solid #27272a;border-radius:12px;overflow:hidden;margin-bottom:10px;">
+          <div style="position:relative;height:112px;background:${c.accent};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:12px;letter-spacing:0.4px;">
+            <span>${appName.toUpperCase()} · VISTA PRUEBA</span>
+            <span style="font-size:10px;font-weight:600;opacity:0.85;">SIN COPYRIGHT</span>
+            <span style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,0.82);padding:2px 6px;border-radius:5px;font-size:10px;">${c.dur}</span>
+          </div>
+          <div style="padding:8px 10px;">
+            <div style="font-size:12.5px;font-weight:700;color:#fff;margin-bottom:3px;">${c.title}</div>
+            <div style="font-size:10.5px;color:#a1a1aa;">${c.channel} · ${c.meta}</div>
+          </div>
+        </div>
+      `).join("");
+
+      return `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:8px;background:#09090b;color:#fff;font-family:system-ui,sans-serif;">${itemsHtml}</body></html>`;
     }
 
     function buildAppEmbedUrl(appName) {
@@ -986,77 +1059,39 @@
       openUrlDirectly(getExternalAppUrl(currentAppName));
     }
 
-    function bindSyncLayers() {
-      syncLayers.forEach((layer) => {
-        if (layer.dataset.syncBound === "1") return;
-        layer.dataset.syncBound = "1";
+    function bindSingleSyncLayer() {
+      sharedSyncLayer.addEventListener("pointerdown", (e) => {
+        if (!moveModeEnabled) return;
+        isDraggingSync = true;
+        dragStartX = e.clientX - panX;
+        dragStartY = e.clientY - panY;
+      });
 
-        layer.addEventListener("pointerdown", (e) => {
-          if (!moveModeEnabled) return;
-          isDraggingSync = true;
-          dragStartX = e.clientX - panX;
-          dragStartY = e.clientY - panY;
-        });
+      sharedSyncLayer.addEventListener("pointermove", (e) => {
+        if (!moveModeEnabled || !isDraggingSync) return;
+        panX = Math.max(-360, Math.min(360, e.clientX - dragStartX));
+        panY = Math.max(-360, Math.min(360, e.clientY - dragStartY));
+        applyDualEyeTransform();
+      });
 
-        layer.addEventListener("pointermove", (e) => {
-          if (!moveModeEnabled || !isDraggingSync) return;
-          panX = Math.max(-360, Math.min(360, e.clientX - dragStartX));
-          panY = Math.max(-360, Math.min(360, e.clientY - dragStartY));
-          applyDualEyeTransform();
-        });
+      sharedSyncLayer.addEventListener("pointerup", () => {
+        isDraggingSync = false;
+      });
 
-        layer.addEventListener("pointerup", () => {
-          isDraggingSync = false;
-        });
-
-        layer.addEventListener("pointercancel", () => {
-          isDraggingSync = false;
-        });
+      sharedSyncLayer.addEventListener("pointercancel", () => {
+        isDraggingSync = false;
       });
     }
 
-    // Mantiene un solo par maestro (<iframe class="app-embed js-app-embed"> y <div class="sync-touch-layer js-sync-layer">)
-    // compartido para las dos columnas de apps (youtube, google, tiktok, playstore).
-    function ensureSingleSharedAppPair(srcUrl = "") {
-      const leftLayer = document.querySelector('.eye-panel[data-eye="left"] .js-viewport .js-zoomable-layer');
-      const rightLayer = document.querySelector('.eye-panel[data-eye="right"] .js-viewport .js-zoomable-layer');
-      if (!leftLayer || !rightLayer) return;
-
-      if (!sharedMasterIframe) {
-        sharedMasterIframe = document.createElement("iframe");
-        sharedMasterIframe.className = "app-embed js-app-embed";
-        sharedMasterIframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture; web-share");
+    function setSingleIframeContent(contentConfig = {}) {
+      const { srcUrl = "", srcdoc = "" } = contentConfig;
+      if (srcdoc) {
+        sharedAppIframe.removeAttribute("src");
+        sharedAppIframe.srcdoc = srcdoc;
+      } else if (srcUrl) {
+        sharedAppIframe.removeAttribute("srcdoc");
+        sharedAppIframe.src = srcUrl;
       }
-
-      if (!sharedMasterSyncLayer) {
-        sharedMasterSyncLayer = document.createElement("div");
-        sharedMasterSyncLayer.className = "sync-touch-layer js-sync-layer";
-      }
-
-      if (srcUrl) {
-        sharedMasterIframe.removeAttribute("srcdoc");
-        sharedMasterIframe.src = srcUrl;
-      }
-      sharedMasterIframe.classList.toggle("visible", appBoxOpen);
-      sharedMasterSyncLayer.classList.toggle("active", appBoxOpen && moveModeEnabled);
-
-      leftLayer.replaceChildren(sharedMasterIframe, sharedMasterSyncLayer);
-
-      const mirrorIframe = sharedMasterIframe.cloneNode(true);
-      const mirrorSyncLayer = sharedMasterSyncLayer.cloneNode(true);
-      mirrorSyncLayer.dataset.syncBound = "";
-      if (srcUrl) {
-        mirrorIframe.removeAttribute("srcdoc");
-        mirrorIframe.src = srcUrl;
-      }
-      mirrorIframe.classList.toggle("visible", appBoxOpen);
-      mirrorSyncLayer.classList.toggle("active", appBoxOpen && moveModeEnabled);
-
-      rightLayer.replaceChildren(mirrorIframe, mirrorSyncLayer);
-
-      appEmbeds = [sharedMasterIframe, mirrorIframe];
-      syncLayers = [sharedMasterSyncLayer, mirrorSyncLayer];
-      bindSyncLayers();
     }
 
     function openAppInViewport(appName) {
@@ -1080,8 +1115,12 @@
         el.textContent = labelMap[appName] || appName.toUpperCase();
       });
 
-      const targetUrl = buildAppEmbedUrl(appName);
-      ensureSingleSharedAppPair(targetUrl);
+      const useSafeFeed = !typedText.trim() && appName === "youtube";
+      if (useSafeFeed) {
+        setSingleIframeContent({ srcdoc: buildCopyrightSafeFeedDoc(appName) });
+      } else {
+        setSingleIframeContent({ srcUrl: buildAppEmbedUrl(appName) });
+      }
       syncModeButtons();
     }
 
@@ -1092,10 +1131,8 @@
       lookingDownForYt = false;
       manualYtRemoteOpen = false;
       resetDualEyeTransform();
-      appEmbeds.forEach((frame) => {
-        frame.removeAttribute("srcdoc");
-        frame.src = "about:blank";
-      });
+      sharedAppIframe.removeAttribute("srcdoc");
+      sharedAppIframe.src = "about:blank";
       syncModeButtons();
     }
 
@@ -1574,8 +1611,12 @@
     }));
     btnsYtReload.forEach((b) => b.addEventListener("click", () => {
       flashTouch(b);
-      const nextUrl = currentAppName ? buildAppEmbedUrl(currentAppName) : buildYoutubeEmbedUrl(ytMuted);
-      ensureSingleSharedAppPair(nextUrl);
+      const app = currentAppName || "youtube";
+      if (!typedText.trim() && app === "youtube") {
+        setSingleIframeContent({ srcdoc: buildCopyrightSafeFeedDoc(app) });
+      } else {
+        setSingleIframeContent({ srcUrl: buildAppEmbedUrl(app) });
+      }
       syncModeButtons();
     }));
     btnsYtExit.forEach((b) => b.addEventListener("click", () => {
@@ -1585,8 +1626,7 @@
 
     window.addEventListener("resize", syncCanvasSize);
 
-    ensureSingleSharedAppPair("");
-    bindSyncLayers();
+    bindSingleSyncLayer();
     buildKeyboards();
     syncCanvasSize();
     syncPreviews();
