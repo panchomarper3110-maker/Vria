@@ -3,106 +3,82 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Vria VR 1.0</title>
+<title>Vria VR</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#050505;color:white;
- font-family:Arial,sans-serif;overflow:hidden;
-}
-#vr{
- position:fixed;inset:0;
- display:flex;gap:3px;padding:4px;
-}
-.eye{
- position:relative;flex:1;min-width:0;
- background:#111;border:2px solid #333;
- border-radius:12px;overflow:hidden;
-}
-iframe{
- width:100%;height:100%;border:0;
- background:#fff;
-}
-#top{
- position:fixed;top:8px;left:50%;
- transform:translateX(-50%);
- display:flex;gap:5px;z-index:20;
- width:95%;justify-content:center;
-}
+body{margin:0;background:#050505;color:white;font-family:Arial;overflow:hidden}
+#vr{position:fixed;inset:0;display:flex;gap:5px;padding:5px}
+.eye{flex:1;min-width:0;overflow:hidden;border:3px solid #333;border-radius:35px;background:#111}
+iframe{width:100%;height:100%;border:0;background:white}
+
 button{
- color:white;background:#202020;
- border:1px solid #666;border-radius:9px;
- padding:10px 8px;font-size:11px;
- font-weight:bold;cursor:pointer;
+ background:#202020;color:white;border:1px solid #777;
+ border-radius:12px;padding:10px 9px;font-size:11px;
+ font-weight:bold;cursor:pointer
 }
 button:active{background:#555}
-#side{
- position:fixed;right:5px;top:50%;
- transform:translateY(-50%);
- z-index:30;width:34px;height:48px;
- font-size:22px;padding:0;
+
+#topToggle,#appsToggle{
+ position:fixed;z-index:40;width:38px;height:42px;
+ font-size:23px;padding:0;border-radius:12px
 }
+#topToggle{top:10px;left:8px}
+#appsToggle{bottom:12px;left:8px}
+
+#top{
+ position:fixed;top:10px;left:50%;transform:translateX(-50%);
+ display:none;gap:5px;z-index:30;
+ justify-content:center;width:90%;flex-wrap:wrap
+}
+#top.open{display:flex}
+
 #apps{
- position:fixed;bottom:15px;left:50%;
- transform:translateX(-50%);
- display:none;align-items:center;
- justify-content:center;gap:10px;
- width:95%;z-index:25;
+ position:fixed;bottom:12px;left:50%;transform:translateX(-50%);
+ display:none;gap:10px;align-items:center;justify-content:center;
+ width:90%;z-index:30
 }
 #apps.open{display:flex}
 #apps button{
- width:48px;height:48px;min-width:48px;
- border-radius:50%;padding:7px;
- background-color:white;background-position:center;
- background-size:70%;background-repeat:no-repeat;
- font-size:0;
+ width:48px;height:48px;min-width:48px;border-radius:50%;
+ padding:7px;background-color:white;background-size:70%;
+ background-position:center;background-repeat:no-repeat;font-size:0
 }
 .youtube{background-image:url("https://cdn.simpleicons.org/youtube/FF0000")}
 .google{background-image:url("https://cdn.simpleicons.org/google/4285F4")}
 .tiktok{background-image:url("https://cdn.simpleicons.org/tiktok/000000")}
 .playstore{background-image:url("https://cdn.simpleicons.org/googleplay/34A853")}
-#handCursor{
- position:fixed;z-index:100;
- width:22px;height:22px;border-radius:50%;
- border:3px solid #00eaff;
- background:#00eaff55;
+
+#cameraPreview{display:none}
+
+#cursor{
+ position:fixed;z-index:100;width:12px;height:12px;
+ border-radius:50%;background:#00eaff;
+ box-shadow:0 0 12px #00eaff;
  pointer-events:none;display:none;
- transform:translate(-50%,-50%);
+ transform:translate(-50%,-50%)
 }
-#handCursor.pinching{
- background:#00ff6688;border-color:#00ff66;
- transform:translate(-50%,-50%) scale(.8);
+#line{
+ position:fixed;z-index:99;height:3px;
+ background:#00eaff;box-shadow:0 0 8px #00eaff;
+ transform-origin:0 50%;pointer-events:none;
+ display:none;border-radius:5px
 }
 #status{
  position:fixed;bottom:75px;left:50%;
- transform:translateX(-50%);
- z-index:15;background:#111c;
- border:1px solid #555;border-radius:8px;
- padding:6px 10px;font-size:11px;
-}
-#cameraPreview{
- position:fixed;right:8px;bottom:8px;
- width:100px;height:70px;object-fit:cover;
- border:2px solid #555;border-radius:8px;
- z-index:10;display:none;transform:scaleX(-1);
+ transform:translateX(-50%);z-index:20;
+ background:#111c;border:1px solid #555;
+ border-radius:10px;padding:6px 10px;font-size:11px
 }
 #keyboard{
- position:fixed;left:50%;top:50%;
- transform:translate(-50%,-50%);
- width:90%;max-width:400px;
- padding:15px;background:#171717;
- border:1px solid #555;border-radius:12px;
- display:none;z-index:40;
+ display:none;position:fixed;z-index:60;
+ top:50%;left:50%;transform:translate(-50%,-50%);
+ background:#171717;border:1px solid #666;
+ padding:15px;border-radius:15px;width:90%;max-width:400px
 }
-#keyboard input{
- width:100%;padding:12px;margin-bottom:8px;
- border-radius:7px;border:0;font-size:16px;
-}
-#keyboard button{margin:3px}
+#keyboard input{width:100%;padding:12px;margin-bottom:8px}
 </style>
 </head>
 
@@ -113,15 +89,18 @@ button:active{background:#555}
  <div class="eye"><iframe id="rightFrame" allow="fullscreen; autoplay"></iframe></div>
 </div>
 
+<button id="topToggle">&gt;</button>
+
 <div id="top">
  <button id="cameraBtn">CÁMARA</button>
  <button id="resetBtn">REINICIAR</button>
  <button id="keyboardBtn">TECLADO</button>
  <button id="moveBtn">MOVER</button>
  <button id="handsBtn">MANOS</button>
+ <button id="lineBtn">LÍNEA</button>
 </div>
 
-<button id="side">&lt;</button>
+<button id="appsToggle">&gt;</button>
 
 <div id="apps">
  <button class="youtube" data-app="youtube">YouTube</button>
@@ -130,190 +109,201 @@ button:active{background:#555}
  <button class="playstore" data-app="playstore">Play Store</button>
 </div>
 
-<div id="handCursor"></div>
-<div id="status">Manos apagadas</div>
+<div id="cursor"></div>
+<div id="line"></div>
+<div id="status">Vria VR listo</div>
 <video id="cameraPreview" autoplay playsinline muted></video>
 
 <div id="keyboard">
- <input id="searchInput" placeholder="Escribe una búsqueda...">
+ <input id="searchInput" placeholder="Escribe una búsqueda">
  <button id="searchBtn">BUSCAR</button>
  <button id="closeKeyboard">CERRAR</button>
 </div>
 
 <script>
-const leftFrame=document.getElementById("leftFrame");
-const rightFrame=document.getElementById("rightFrame");
-const apps=document.getElementById("apps");
-const side=document.getElementById("side");
-const statusText=document.getElementById("status");
-const cursor=document.getElementById("handCursor");
-const video=document.getElementById("cameraPreview");
+const $=id=>document.getElementById(id);
+const leftFrame=$("leftFrame");
+const rightFrame=$("rightFrame");
+const video=$("cameraPreview");
+const cursor=$("cursor");
+const laser=$("line");
 
-let currentApp="";
-let cameraRunning=false;
 let handsEnabled=false;
 let moveEnabled=false;
-let handCamera=null;
-let lastPinch=false;
+let lineEnabled=false;
+let pinchWasDown=false;
 let lastClick=0;
-let handX=0,handY=0;
+let handCamera=null;
+let hands=null;
+let currentApp="";
+let cameraStream=null;
 
-function appURL(app,query=""){
- const q=encodeURIComponent(query);
+function toggleMenu(id,button){
+ const menu=$(id);
+ menu.classList.toggle("open");
+ button.textContent=menu.classList.contains("open")?"<":">";
+}
 
- if(app==="youtube")
-  return "https://www.youtube.com/results?search_query="+q;
- if(app==="google")
-  return "https://www.google.com/search?igu=1&q="+q;
- if(app==="tiktok")
-  return "https://www.tiktok.com/search?q="+q;
- if(app==="playstore")
-  return "https://play.google.com/store/search?q="+q+"&c=apps";
+$("topToggle").onclick=()=>toggleMenu("top",$("topToggle"));
+$("appsToggle").onclick=()=>toggleMenu("apps",$("appsToggle"));
 
+function appURL(app,q=""){
+ const query=encodeURIComponent(q);
+ if(app==="youtube")return "https://www.youtube.com/results?search_query="+query;
+ if(app==="google")return "https://www.google.com/search?igu=1&q="+query;
+ if(app==="tiktok")return "https://www.tiktok.com/search?q="+query;
+ if(app==="playstore")return "https://play.google.com/store/search?q="+query+"&c=apps";
  return "about:blank";
 }
 
 function openApp(app){
  currentApp=app;
- const url=appURL(app,app==="youtube"?"videos populares":
-  app==="tiktok"?"videos":"");
-
+ let url=appURL(app,app==="youtube"?"videos populares":app==="tiktok"?"videos":"");
  leftFrame.src=url;
  rightFrame.src=url;
- apps.classList.remove("open");
- side.textContent=">";
+ $("apps").classList.remove("open");
+ $("appsToggle").textContent=">";
 }
 
-document.querySelectorAll("[data-app]").forEach(button=>{
- button.addEventListener("click",()=>{
-  openApp(button.dataset.app);
- });
+document.querySelectorAll("[data-app]").forEach(btn=>{
+ btn.onclick=()=>openApp(btn.dataset.app);
 });
 
-side.addEventListener("click",()=>{
- apps.classList.toggle("open");
- side.textContent=apps.classList.contains("open")?"<":">";
-});
-
-document.getElementById("resetBtn").onclick=()=>{
+$("resetBtn").onclick=()=>{
  leftFrame.src="about:blank";
  rightFrame.src="about:blank";
  currentApp="";
 };
 
-document.getElementById("keyboardBtn").onclick=()=>{
- const keyboard=document.getElementById("keyboard");
- keyboard.style.display=keyboard.style.display==="block"?"none":"block";
-};
-
-document.getElementById("closeKeyboard").onclick=()=>{
- document.getElementById("keyboard").style.display="none";
-};
-
-document.getElementById("searchBtn").onclick=()=>{
- const query=document.getElementById("searchInput").value.trim();
- if(query){
-  if(!currentApp)currentApp="google";
-  const url=appURL(currentApp,query);
-  leftFrame.src=url;
-  rightFrame.src=url;
- }
-};
-
-document.getElementById("moveBtn").onclick=()=>{
+$("moveBtn").onclick=()=>{
  moveEnabled=!moveEnabled;
- document.getElementById("moveBtn").style.background=
-  moveEnabled?"#087b42":"#202020";
- statusText.textContent=moveEnabled?
-  "MOVER activado: apunta con el dedo":
-  "MOVER desactivado";
+ $("moveBtn").style.background=moveEnabled?"#087b42":"#202020";
+ $("status").textContent=moveEnabled?"MOVER activado":"MOVER desactivado";
 };
 
-document.getElementById("handsBtn").onclick=()=>{
- handsEnabled=!handsEnabled;
- cursor.style.display=handsEnabled?"block":"none";
- statusText.textContent=handsEnabled?
-  "Manos activadas":"Manos apagadas";
- if(handsEnabled)startHands();
+$("lineBtn").onclick=()=>{
+ lineEnabled=!lineEnabled;
+ $("lineBtn").style.background=lineEnabled?"#087b42":"#202020";
+ laser.style.display=lineEnabled?"block":"none";
+ $("status").textContent=lineEnabled?"LÍNEA activada":"LÍNEA desactivada";
 };
 
-document.getElementById("cameraBtn").onclick=async()=>{
+$("keyboardBtn").onclick=()=>{
+ $("keyboard").style.display=$("keyboard").style.display==="block"?"none":"block";
+};
+$("closeKeyboard").onclick=()=>$("keyboard").style.display="none";
+
+$("searchBtn").onclick=()=>{
+ const q=$("searchInput").value.trim();
+ if(!q)return;
+ const url=appURL(currentApp||"google",q);
+ leftFrame.src=url;
+ rightFrame.src=url;
+};
+
+async function startCamera(){
+ if(cameraStream)return true;
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480}},
-   audio:false
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   audio:false,
+   video:{
+    facingMode:{ideal:"environment"},
+    width:{ideal:640},
+    height:{ideal:480}
+   }
   });
-  video.srcObject=stream;
-  video.style.display="block";
-  cameraRunning=true;
-  statusText.textContent="Cámara trasera activada";
+  video.srcObject=cameraStream;
+  await video.play();
+  return true;
  }catch(error){
-  statusText.textContent="No se pudo activar la cámara";
+  $("status").textContent="No se pudo abrir la cámara";
+  return false;
+ }
+}
+
+$("cameraBtn").onclick=async()=>{
+ if(await startCamera()){
+  $("status").textContent="Cámara trasera activada";
+  if(handsEnabled)startHands();
  }
 };
 
-function clickVriaAt(x,y){
+$("handsBtn").onclick=async()=>{
+ handsEnabled=!handsEnabled;
+ $("handsBtn").style.background=handsEnabled?"#087b42":"#202020";
+ if(handsEnabled){
+  if(await startCamera())startHands();
+ }else{
+  cursor.style.display="none";
+  laser.style.display="none";
+  pinchWasDown=false;
+  $("status").textContent="MANOS desactivadas";
+ }
+};
+
+function drawLine(x1,y1,x2,y2){
+ const dx=x2-x1,dy=y2-y1;
+ const length=Math.sqrt(dx*dx+dy*dy);
+ laser.style.left=x1+"px";
+ laser.style.top=y1+"px";
+ laser.style.width=length+"px";
+ laser.style.transform="rotate("+Math.atan2(dy,dx)+"rad)";
+ laser.style.display="block";
+}
+
+function pressAt(x,y){
  const element=document.elementFromPoint(x,y);
  if(!element)return;
-
  const button=element.closest("button");
- if(button && button!==cursor){
-  button.click();
- }
+ if(button)button.click();
 }
 
 function handleHand(results){
  if(!handsEnabled)return;
 
- const landmarks=results.multiHandLandmarks;
- if(!landmarks||!landmarks.length){
+ const hand=results.multiHandLandmarks?.[0];
+ if(!hand){
   cursor.style.display="none";
-  lastPinch=false;
+  if(lineEnabled)laser.style.display="none";
+  pinchWasDown=false;
   return;
  }
 
- cursor.style.display="block";
- const hand=landmarks[0];
  const index=hand[8];
  const thumb=hand[4];
 
- handX=(1-index.x)*window.innerWidth;
- handY=index.y*window.innerHeight;
+ const x=(1-index.x)*window.innerWidth;
+ const y=index.y*window.innerHeight;
 
- cursor.style.left=handX+"px";
- cursor.style.top=handY+"px";
+ cursor.style.display="block";
+ cursor.style.left=x+"px";
+ cursor.style.top=y+"px";
+
+ if(lineEnabled){
+  // La línea se dibuja como un puntero corto desde el índice.
+  const length=50;
+  drawLine(x,y,x+(index.x-hand[5].x)*length*4,
+                 y+(hand[5].y-index.y)*length*4);
+ }else{
+  laser.style.display="none";
+ }
 
  const dx=index.x-thumb.x;
  const dy=index.y-thumb.y;
- const pinch=Math.sqrt(dx*dx+dy*dy)<0.055;
+ const pinching=Math.sqrt(dx*dx+dy*dy)<0.055;
 
- cursor.classList.toggle("pinching",pinch);
-
- if(pinch && !lastPinch && Date.now()-lastClick>450){
+ if(pinching&&!pinchWasDown&&Date.now()-lastClick>450){
   lastClick=Date.now();
-
-  // Los botones de la interfaz Vria se pueden pulsar con la mano.
-  clickVriaAt(handX,handY);
-
-  // En MOVER, el cursor se coloca sobre el contenido de la app.
-  // El navegador no permite enviar clics sintéticos a iframes
-  // externos que pertenecen a otros dominios.
+  pressAt(x,y);
  }
- lastPinch=pinch;
+ pinchWasDown=pinching;
 }
 
-let hands=null;
-
 function startHands(){
- if(handCamera)return;
-
- if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-  statusText.textContent="Cámara no disponible";
-  return;
- }
+ if(handCamera||!handsEnabled)return;
 
  hands=new Hands({
-  locateFile:(file)=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
+  locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
  });
 
  hands.setOptions({
@@ -327,7 +317,7 @@ function startHands(){
 
  handCamera=new Camera(video,{
   onFrame:async()=>{
-   if(handsEnabled && video.readyState>=2){
+   if(handsEnabled&&video.readyState>=2){
     await hands.send({image:video});
    }
   },
@@ -336,7 +326,7 @@ function startHands(){
  });
 
  handCamera.start().catch(()=>{
-  statusText.textContent="Permite el acceso a la cámara";
+  $("status").textContent="Error al iniciar seguimiento";
  });
 }
 </script>
