@@ -1,1357 +1,381 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vria VR - ?v=89</title>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
-  <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #000;
-      color: #fff;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-    }
-
-    .vr-stage {
-      position: relative;
-      width: 100vw;
-      height: 100%;
-      display: flex;
-      flex-direction: row;
-      background: #000;
-    }
-
-    .vr-stage.flipped {
-      flex-direction: row-reverse;
-    }
-
-    .eye-panel {
-      position: relative;
-      width: 50%;
-      height: 100%;
-      overflow: hidden;
-      background: #000;
-    }
-
-    .eye-viewport {
-      position: absolute;
-      inset: 8px 10px;
-      overflow: hidden;
-      background: #000;
-      clip-path: inset(0 round 36% / 32%);
-      -webkit-clip-path: inset(0 round 36% / 32%);
-      transform: translateZ(0);
-    }
-
-    .splash-screen {
-      position: absolute;
-      inset: 0;
-      z-index: 40;
-      background: #6b7280;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      opacity: 1;
-      transition: opacity 0.2s ease;
-      pointer-events: auto;
-    }
-
-    .splash-screen.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .splash-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      color: #ffffff;
-    }
-
-    .splash-subtitle {
-      font-size: 7.5px;
-      font-weight: 600;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: #e5e7eb;
-    }
-
-    video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      object-fit: cover;
-      transform: translateZ(0);
-    }
-
-    .eye-shared-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 10;
-      transform-origin: center center;
-      will-change: transform;
-      pointer-events: none;
-    }
-
-    .app-embed, .sync-touch-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    .app-embed {
-      z-index: 10;
-      border: none;
-      background: #111827;
-      display: none;
-    }
-
-    .app-embed.visible {
-      display: block;
-      pointer-events: auto;
-    }
-
-    .app-fallback-banner {
-      position: absolute;
-      left: 50%;
-      top: 42px;
-      transform: translateX(-50%);
-      z-index: 24;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 4px 7px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid rgba(251, 191, 36, 0.65);
-      font-size: 6.2px;
-      color: #fde68a;
-      pointer-events: auto;
-      max-width: 90%;
-      text-align: center;
-    }
-
-    .app-fallback-banner.visible {
-      display: flex;
-    }
-
-    .btn-abrir-fuera {
-      padding: 2.5px 7px;
-      border-radius: 7px;
-      border: 1px solid rgba(134, 239, 172, 0.9);
-      background: #16a34a;
-      color: #fff;
-      font-size: 6.2px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .sync-touch-layer {
-      z-index: 12;
-      display: none;
-      background: transparent;
-      touch-action: none;
-    }
-
-    .sync-touch-layer.active {
-      display: block;
-      pointer-events: auto;
-    }
-
-    canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 30;
-      pointer-events: none;
-    }
-
-    .eye-hud {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      pointer-events: none;
-    }
-
-    .vr-btn, .key-btn, .app-list-btn {
-      position: relative;
-      overflow: hidden;
-      pointer-events: auto;
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      border-radius: 32%;
-      background: rgba(24, 24, 28, 0.9);
-      color: #fff;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      transition: transform 0.06s ease, background 0.08s ease;
-    }
-
-    .vr-btn:active, .key-btn:active, .app-list-btn:active, .btn-abrir-fuera:active,
-    .vr-btn.hand-touch, .key-btn.hand-touch, .app-list-btn.hand-touch, .btn-abrir-fuera.hand-touch {
-      transform: scale(0.92);
-      background: #22c55e !important;
-      color: #052e16 !important;
-      border-color: #bbf7d0 !important;
-    }
-
-    .btn-camara {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      width: 48px;
-      height: 26px;
-      font-size: 7px;
-      background: #1e6bff;
-      border-color: rgba(140, 185, 255, 0.65);
-    }
-
-    .btn-reiniciar {
-      position: absolute;
-      top: 12px;
-      left: 65px;
-      width: 52px;
-      height: 26px;
-      font-size: 7px;
-    }
-
-    .btn-teclado {
-      position: absolute;
-      top: 12px;
-      left: 120px;
-      width: 48px;
-      height: 26px;
-      font-size: 7px;
-    }
-
-    .btn-mover {
-      position: absolute;
-      top: 12px;
-      left: 171px;
-      width: 44px;
-      height: 26px;
-      font-size: 7px;
-    }
-
-    .btn-manos {
-      position: absolute;
-      top: 12px;
-      right: 14px;
-      width: 48px;
-      height: 26px;
-      font-size: 7px;
-    }
-
-    .app-list-menu {
-      position: absolute;
-      bottom: 38px;
-      left: 14px;
-      z-index: 22;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      pointer-events: none;
-    }
-
-    .app-list-btn {
-      width: 78px;
-      height: 16px;
-      font-size: 5.8px;
-      border-radius: 8px;
-      gap: 4px;
-      padding: 0 5.5px;
-      justify-content: flex-start;
-    }
-
-    .app-logo-svg {
-      width: 9.5px;
-      height: 9.5px;
-      flex-shrink: 0;
-    }
-
-    .btn-youtube {
-      background: #1c1917;
-      border-color: rgba(248, 113, 113, 0.8);
-    }
-
-    .btn-google {
-      background: #f3f4f6;
-      color: #111827;
-      border-color: rgba(255, 255, 255, 0.85);
-    }
-
-    .btn-tiktok {
-      background: #111318;
-      color: #fff;
-      border-color: rgba(37, 244, 238, 0.85);
-    }
-
-    .btn-playstore {
-      background: #0f172a;
-      color: #fff;
-      border-color: rgba(52, 211, 153, 0.85);
-    }
-
-    .btn-cerrar-app {
-      position: absolute;
-      bottom: 12px;
-      left: 14px;
-      width: 42px;
-      height: 20px;
-      font-size: 6.4px;
-      background: #b45309;
-      border-color: rgba(253, 230, 138, 0.7);
-      display: none;
-    }
-
-    .btn-cerrar-app.visible {
-      display: inline-flex;
-    }
-
-    .active-mode {
-      background: #16a34a !important;
-      color: #fff !important;
-      border-color: rgba(134, 239, 172, 0.9) !important;
-    }
-
-    .eye-keyboard {
-      position: absolute;
-      left: 50%;
-      top: 68px;
-      transform: translateX(-50%);
-      z-index: 26;
-      display: none;
-      flex-direction: column;
-      gap: 1.5px;
-      padding: 3px 5px;
-      border-radius: 22px;
-      background: rgba(12, 12, 16, 0.88);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      pointer-events: auto;
-      width: 78%;
-      max-width: 236px;
-    }
-
-    .eye-keyboard.visible {
-      display: flex;
-    }
-
-    .status-pill {
-      position: absolute;
-      bottom: 12px;
-      right: 14px;
-      z-index: 22;
-      padding: 3px 7px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      font-size: 7px;
-      color: #bbf7d0;
-      pointer-events: none;
-    }
-
-    .typed-preview {
-      min-height: 12px;
-      padding: 1px 5px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.1);
-      font-size: 7.5px;
-      color: #fff;
-      text-align: center;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .key-row {
-      display: flex;
-      gap: 1.5px;
-      justify-content: center;
-    }
-
-    .key-btn {
-      width: 16.5px;
-      height: 15px;
-      font-size: 6.5px;
-      border-radius: 34%;
-    }
-
-    .key-wide {
-      width: 33px;
-      font-size: 5.8px;
-    }
-
-    .key-space {
-      width: 46px;
-      font-size: 5.8px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vria VR 1.0</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:white;font-family:Arial}
+#stage{display:flex;width:100%;height:100%;background:#000}
+#stage.flipped{flex-direction:row-reverse}
+.eye{position:relative;width:50%;height:100%;overflow:hidden}
+.viewport{position:absolute;inset:8px 5px;overflow:hidden;clip-path:inset(0 round 36% / 32%);background:#000}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+video{z-index:1}
+canvas{z-index:30;pointer-events:none}
+.shared{position:absolute;inset:0;z-index:10;transform-origin:center;pointer-events:none}
+iframe{width:100%;height:100%;border:0;background:#111;display:none;pointer-events:auto}
+iframe.visible{display:block}
+.splash{position:absolute;inset:0;z-index:40;background:#64748b;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.splash.hide{display:none}
+.splash strong{font-size:20px}
+.splash small{font-size:8px;margin-top:5px}
+.hud{position:absolute;inset:0;z-index:35;pointer-events:none}
+button{border:1px solid #777;border-radius:9px;background:#18181b;color:white;font-weight:bold;cursor:pointer;pointer-events:auto}
+button:active,.active{background:#16a34a!important}
+.top{position:absolute;top:12px;left:8px;right:8px;display:flex;gap:3px}
+.top button{height:27px;flex:1;font-size:7px}
+.apps{position:absolute;left:8px;bottom:42px;display:flex;flex-direction:column;gap:4px}
+.apps button{width:80px;height:20px;font-size:7px}
+.youtube{border-color:#ef4444}
+.google{background:#eee;color:#111}
+.tiktok{border-color:#25f4ee}
+.playstore{border-color:#34d399}
+.exit{position:absolute;bottom:12px;left:8px;padding:5px 12px;font-size:8px;display:none}
+.exit.visible{display:block}
+.status{position:absolute;bottom:12px;right:8px;background:#111c;padding:5px 8px;border-radius:12px;font-size:7px}
+.keyboard{position:absolute;z-index:38;top:65px;left:50%;transform:translateX(-50%);width:90%;max-width:250px;background:#171717eF;border:1px solid #777;border-radius:12px;padding:5px;display:none}
+.keyboard.visible{display:block}
+.preview{text-align:center;font-size:10px;min-height:17px}
+.keyrow{display:flex;justify-content:center;gap:2px;margin:2px 0}
+.keyrow button{flex:1;height:22px;font-size:8px;padding:0}
+.sync{position:absolute;inset:0;z-index:12;display:none;touch-action:none}
+.sync.active{display:block}
+.fallback{position:absolute;top:45px;left:50%;transform:translateX(-50%);z-index:25;display:none;text-align:center;background:#111;padding:5px;border-radius:8px;font-size:7px}
+.fallback.visible{display:block}
+.fallback button{font-size:7px;background:#16a34a;padding:4px}
+</style>
 </head>
 <body>
-  <div id="vrStage" class="vr-stage">
-    <div class="eye-panel" data-eye="left">
-      <div class="eye-viewport js-viewport">
-        <div class="splash-screen js-splash">
-          <div class="splash-title">Vria 1.0</div>
-          <div class="splash-subtitle">MENÚ DE INICIO</div>
-        </div>
-        <video id="videoLeft" autoplay playsinline muted></video>
-        <div class="eye-shared-layer js-eye-shared-layer">
-          <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
-          <div class="sync-touch-layer js-sync-layer"></div>
-        </div>
-        <canvas id="canvasLeft"></canvas>
+<div id="stage">
+  <section class="eye">
+    <div class="viewport">
+      <div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
+      <video autoplay muted playsinline id="videoLeft"></video>
+      <div class="shared">
+        <iframe class="app"></iframe>
+        <div class="sync"></div>
       </div>
-      <div class="eye-hud">
-        <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
-        <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
-        <button class="vr-btn btn-teclado js-teclado" type="button">TECLADO</button>
-        <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
-        <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
-        <div class="app-fallback-banner js-fallback-banner">
-          <span class="js-fallback-text">¿No carga en el marco?</span>
-          <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
-        </div>
-        <div class="app-list-menu">
-          <button class="app-list-btn btn-youtube js-youtube" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
-              <polygon points="10,9 15.5,12 10,15" fill="#ffffff"/>
-            </svg>
-            <span>YOUTUBE</span>
-          </button>
-          <button class="app-list-btn btn-google js-google" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z"/>
-              <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H3.4v2.6C5.1 19.7 8.3 22 12 22z"/>
-              <path fill="#FBBC05" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H3.4C2.5 9.4 2 11.2 2 12s.5 2.6 1.4 4.3l2.8-2.6z"/>
-              <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.3 2 5.1 4.3 3.4 7.7l2.8 2.6C7 7.8 9.3 6 12 6z"/>
-            </svg>
-            <span>GOOGLE</span>
-          </button>
-          <button class="app-list-btn btn-tiktok js-tiktok" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#25F4EE" d="M14.8 3h2.8c.2 1.7 1.2 2.9 2.9 3.2v2.7c-1.1 0-2.1-.3-3-.9v6.5a5.6 5.6 0 1 1-5.6-5.6c.4 0 .8 0 1.2.1v2.9a2.8 2.8 0 1 0 1.7 2.6V3z"/>
-              <path fill="#FE2C55" d="M13.5 3h1.3v11.4a2.8 2.8 0 0 1-2.8 2.8c-.6 0-1.2-.2-1.7-.5a2.8 2.8 0 0 0 3.2-2.3V3z"/>
-            </svg>
-            <span>TIKTOK</span>
-          </button>
-          <button class="app-list-btn btn-playstore js-playstore" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <polygon points="5,3 19,12 5,21" fill="#34d399"/>
-              <polygon points="5,3 13.5,12 5,12" fill="#38bdf8"/>
-              <polygon points="5,12 13.5,12 5,21" fill="#fbbf24"/>
-            </svg>
-            <span>PLAY STORE</span>
-          </button>
-        </div>
-        <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
-      </div>
-      <div class="eye-keyboard js-keyboard">
-        <div class="typed-preview js-preview"></div>
-        <div class="js-keys"></div>
-      </div>
-      <div class="status-pill js-status">MANOS: LISTO</div>
+      <canvas id="canvasLeft"></canvas>
     </div>
-
-    <div class="eye-panel" data-eye="right">
-      <div class="eye-viewport js-viewport">
-        <div class="splash-screen js-splash">
-          <div class="splash-title">Vria 1.0</div>
-          <div class="splash-subtitle">MENÚ DE INICIO</div>
-        </div>
-        <video id="videoRight" autoplay playsinline muted></video>
-        <div class="eye-shared-layer js-eye-shared-layer">
-          <iframe class="app-embed js-app-embed" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"></iframe>
-          <div class="sync-touch-layer js-sync-layer"></div>
-        </div>
-        <canvas id="canvasRight"></canvas>
+    <div class="hud">
+      <div class="top">
+        <button class="camera">CÁMARA</button>
+        <button class="reset">REINICIAR</button>
+        <button class="keyboardBtn">TECLADO</button>
+        <button class="move">MOVER</button>
+        <button class="hands active">MANOS</button>
       </div>
-      <div class="eye-hud">
-        <button class="vr-btn btn-camara js-camara" type="button">CÁMARA</button>
-        <button class="vr-btn btn-reiniciar js-reiniciar" type="button">REINICIAR</button>
-        <button class="vr-btn btn-teclado js-teclado" type="button">TECLADO</button>
-        <button class="vr-btn btn-mover js-mover" type="button">MOVER</button>
-        <button class="vr-btn btn-manos js-manos active-mode" type="button">MANOS</button>
-        <div class="app-fallback-banner js-fallback-banner">
-          <span class="js-fallback-text">¿No carga en el marco?</span>
-          <button class="btn-abrir-fuera js-abrir-fuera" type="button">ABRIR FUERA</button>
-        </div>
-        <div class="app-list-menu">
-          <button class="app-list-btn btn-youtube js-youtube" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2" y="5" width="20" height="14" rx="4" fill="#ef4444"/>
-              <polygon points="10,9 15.5,12 10,15" fill="#ffffff"/>
-            </svg>
-            <span>YOUTUBE</span>
-          </button>
-          <button class="app-list-btn btn-google js-google" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z"/>
-              <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.5l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H3.4v2.6C5.1 19.7 8.3 22 12 22z"/>
-              <path fill="#FBBC05" d="M6.2 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.7H3.4C2.5 9.4 2 11.2 2 12s.5 2.6 1.4 4.3l2.8-2.6z"/>
-              <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.3 2 5.1 4.3 3.4 7.7l2.8 2.6C7 7.8 9.3 6 12 6z"/>
-            </svg>
-            <span>GOOGLE</span>
-          </button>
-          <button class="app-list-btn btn-tiktok js-tiktok" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#25F4EE" d="M14.8 3h2.8c.2 1.7 1.2 2.9 2.9 3.2v2.7c-1.1 0-2.1-.3-3-.9v6.5a5.6 5.6 0 1 1-5.6-5.6c.4 0 .8 0 1.2.1v2.9a2.8 2.8 0 1 0 1.7 2.6V3z"/>
-              <path fill="#FE2C55" d="M13.5 3h1.3v11.4a2.8 2.8 0 0 1-2.8 2.8c-.6 0-1.2-.2-1.7-.5a2.8 2.8 0 0 0 3.2-2.3V3z"/>
-            </svg>
-            <span>TIKTOK</span>
-          </button>
-          <button class="app-list-btn btn-playstore js-playstore" type="button">
-            <svg class="app-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <polygon points="5,3 19,12 5,21" fill="#34d399"/>
-              <polygon points="5,3 13.5,12 5,12" fill="#38bdf8"/>
-              <polygon points="5,12 13.5,12 5,21" fill="#fbbf24"/>
-            </svg>
-            <span>PLAY STORE</span>
-          </button>
-        </div>
-        <button class="vr-btn btn-cerrar-app js-cerrar-app" type="button">SALIR</button>
+      <div class="apps">
+        <button class="youtube" data-app="youtube">▶ YOUTUBE</button>
+        <button class="google" data-app="google">GOOGLE</button>
+        <button class="tiktok" data-app="tiktok">TIKTOK</button>
+        <button class="playstore" data-app="playstore">PLAY STORE</button>
       </div>
-      <div class="eye-keyboard js-keyboard">
-        <div class="typed-preview js-preview"></div>
-        <div class="js-keys"></div>
+      <div class="fallback">
+        ¿No carga?
+        <button class="outside">ABRIR FUERA</button>
       </div>
-      <div class="status-pill js-status">MANOS: LISTO</div>
+      <button class="exit">SALIR</button>
+      <div class="status">MANOS: LISTO</div>
     </div>
-  </div>
+    <div class="keyboard">
+      <div class="preview"></div>
+      <div class="keys"></div>
+    </div>
+  </section>
 
-  <script>
-    let handDetectionEnabled = true;
-    let indexTouchActive = false;
-    let lastRightClickTime = 0;
-    let rightClickBadgeUntil = 0;
-    let keyboardEnabled = false;
-    let moveModeEnabled = false;
-    let cameraStream = null;
-    let trackingTimerId = null;
-    let handsModel = null;
-    let handsReady = false;
-    let isSendingFrame = false;
-    let typedText = "";
-    let appBoxOpen = false;
-    let currentAppName = "";
-    let lastHandTouchTime = 0;
-    let lastHandTouchedEl = null;
+  <section class="eye">
+    <div class="viewport">
+      <div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
+      <video autoplay muted playsinline id="videoRight"></video>
+      <div class="shared">
+        <iframe class="app"></iframe>
+        <div class="sync"></div>
+      </div>
+      <canvas id="canvasRight"></canvas>
+    </div>
+    <div class="hud">
+      <div class="top">
+        <button class="camera">CÁMARA</button>
+        <button class="reset">REINICIAR</button>
+        <button class="keyboardBtn">TECLADO</button>
+        <button class="move">MOVER</button>
+        <button class="hands active">MANOS</button>
+      </div>
+      <div class="apps">
+        <button class="youtube" data-app="youtube">▶ YOUTUBE</button>
+        <button class="google" data-app="google">GOOGLE</button>
+        <button class="tiktok" data-app="tiktok">TIKTOK</button>
+        <button class="playstore" data-app="playstore">PLAY STORE</button>
+      </div>
+      <div class="fallback">
+        ¿No carga?
+        <button class="outside">ABRIR FUERA</button>
+      </div>
+      <button class="exit">SALIR</button>
+      <div class="status">MANOS: LISTO</div>
+    </div>
+    <div class="keyboard">
+      <div class="preview"></div>
+      <div class="keys"></div>
+    </div>
+  </section>
+</div>
 
-    let panX = 0;
-    let panY = 0;
-    let zoomScale = 1;
-    const MIN_ZOOM = 0.35;
-    const MAX_ZOOM = 2.4;
-    let prevTwoHandDist = null;
-    let isDraggingSync = false;
-    let dragStartX = 0;
-    let dragStartY = 0;
-    let lastHandIndexPos = null;
+<script>
+const $=s=>[...document.querySelectorAll(s)];
+const stage=document.getElementById("stage");
+const videos=[$("#videoLeft")[0],$("#videoRight")[0]];
+const canvases=[$("#canvasLeft")[0],$("#canvasRight")[0]];
+const contexts=canvases.map(c=>c.getContext("2d"));
+const frames=$(".app");
+const shared=$(".shared");
+const syncLayers=$(".sync");
+const keyboards=$(".keyboard");
+const previews=$(".preview");
+const statuses=$(".status");
 
-    const SPLASH_DURATION_MS = 2500;
-    const TRACKING_INTERVAL_MS = 110;
-    const MAX_HAND_SAMPLE_PX = 320;
+let stream=null,model=null,timer=null;
+let handsOn=true,keyboardOn=false,moveOn=false,appOpen=false;
+let currentApp="",typed="";
+let panX=0,panY=0,zoom=1,lastDistance=null;
+let lastTouch=0,lastElement=null,lastPoint=null;
+const MIN_ZOOM=.35,MAX_ZOOM=2.4;
 
-    const sampleCanvas = document.createElement("canvas");
-    const sampleCtx = sampleCanvas.getContext("2d", { alpha: false, willReadFrequently: false });
+function status(t){statuses.forEach(x=>x.textContent=t)}
+function update(){
+  $(".camera").forEach(x=>x.classList.toggle("active",!!stream));
+  $(".hands").forEach(x=>x.classList.toggle("active",handsOn));
+  $(".keyboardBtn").forEach(x=>x.classList.toggle("active",keyboardOn));
+  $(".move").forEach(x=>x.classList.toggle("active",moveOn));
+  keyboards.forEach(x=>x.classList.toggle("visible",keyboardOn));
+  frames.forEach(x=>x.classList.toggle("visible",appOpen));
+  $(".exit").forEach(x=>x.classList.toggle("visible",appOpen));
+  $(".fallback").forEach(x=>x.classList.toggle("visible",appOpen));
+  syncLayers.forEach(x=>x.classList.toggle("active",appOpen&&moveOn));
+}
+function transform(){
+  const value=`translate(${panX}px,${panY}px) scale(${zoom})`;
+  shared.forEach(x=>x.style.transform=value);
+}
+function resetTransform(){panX=panY=0;zoom=1;lastDistance=null;transform()}
+function syncText(){previews.forEach(x=>x.textContent=typed)}
 
-    const vrStage = document.getElementById("vrStage");
-    const videoLeft = document.getElementById("videoLeft");
-    const videoRight = document.getElementById("videoRight");
-    const canvasLeft = document.getElementById("canvasLeft");
-    const canvasRight = document.getElementById("canvasRight");
-    const ctxLeft = canvasLeft.getContext("2d");
-    const ctxRight = canvasRight.getContext("2d");
+function embedURL(app){
+  const q=encodeURIComponent(typed.trim());
+  if(app==="youtube")return q?`https://www.youtube.com/embed?listType=search&list=${q}`:"https://www.youtube.com/embed";
+  if(app==="google")return `https://www.google.com/search?igu=1&q=${q}`;
+  if(app==="tiktok")return q?`https://www.tiktok.com/search?q=${q}`:"https://www.tiktok.com";
+  if(app==="playstore")return `https://play.google.com/store/search?q=${q}&c=apps`;
+  return "about:blank";
+}
+function externalURL(){
+  const q=encodeURIComponent(typed.trim());
+  if(currentApp==="youtube")return q?`https://m.youtube.com/results?search_query=${q}`:"https://m.youtube.com";
+  if(currentApp==="google")return `https://www.google.com/search?q=${q}`;
+  if(currentApp==="tiktok")return q?`https://www.tiktok.com/search?q=${q}`:"https://www.tiktok.com";
+  return `https://play.google.com/store/search?q=${q}&c=apps`;
+}
+function openApp(app){
+  currentApp=app;appOpen=true;moveOn=false;resetTransform();
+  const url=embedURL(app);
+  frames.forEach(f=>f.src=url);
+  update();
+}
+function closeApp(){
+  appOpen=false;currentApp="";moveOn=false;
+  frames.forEach(f=>f.src="about:blank");
+  resetTransform();update();
+}
+function outside(){if(currentApp)window.open(externalURL(),"_blank")}
 
-    const splashScreens = document.querySelectorAll(".js-splash");
-    const viewports = document.querySelectorAll(".js-viewport");
-    const eyeSharedLayers = document.querySelectorAll(".js-eye-shared-layer");
-    const appEmbeds = document.querySelectorAll(".js-app-embed");
-    const syncLayers = document.querySelectorAll(".js-sync-layer");
-    const btnsCamara = document.querySelectorAll(".js-camara");
-    const btnsReiniciar = document.querySelectorAll(".js-reiniciar");
-    const btnsManos = document.querySelectorAll(".js-manos");
-    const btnsTeclado = document.querySelectorAll(".js-teclado");
-    const btnsMover = document.querySelectorAll(".js-mover");
-    const btnsYoutube = document.querySelectorAll(".js-youtube");
-    const btnsGoogle = document.querySelectorAll(".js-google");
-    const btnsTiktok = document.querySelectorAll(".js-tiktok");
-    const btnsPlaystore = document.querySelectorAll(".js-playstore");
-    const btnsCerrarApp = document.querySelectorAll(".js-cerrar-app");
-    const fallbackBanners = document.querySelectorAll(".js-fallback-banner");
-    const fallbackTexts = document.querySelectorAll(".js-fallback-text");
-    const btnsAbrirFuera = document.querySelectorAll(".js-abrir-fuera");
-    const keyboards = document.querySelectorAll(".js-keyboard");
-    const previews = document.querySelectorAll(".js-preview");
-    const statusPills = document.querySelectorAll(".js-status");
+$(".apps button").forEach(b=>b.onclick=()=>openApp(b.dataset.app));
+$(".exit").forEach(b=>b.onclick=closeApp);
+$(".outside").forEach(b=>b.onclick=outside);
 
-    const ROWS = [
-      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
-      ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
-      ["Z", "X", "C", "V", "B", "N", "M", "BORRAR"]
-    ];
+$(".camera").forEach(b=>b.onclick=toggleCamera);
+$(".reset").forEach(b=>b.onclick=()=>{
+  stage.classList.toggle("flipped");
+  typed="";syncText();closeApp();
+});
+$(".keyboardBtn").forEach(b=>b.onclick=()=>{keyboardOn=!keyboardOn;update()});
+$(".move").forEach(b=>b.onclick=()=>{moveOn=!moveOn;update()});
+$(".hands").forEach(b=>b.onclick=()=>{handsOn=!handsOn;if(!handsOn)clearCanvas();update()});
 
-    const HAND_CONNECTIONS = [
-      [0, 1], [1, 2], [2, 3], [3, 4],
-      [0, 5], [5, 6], [6, 7], [7, 8],
-      [5, 9], [9, 10], [10, 11], [11, 12],
-      [9, 13], [13, 14], [14, 15], [15, 16],
-      [13, 17], [17, 18], [18, 19], [19, 20],
-      [0, 17]
-    ];
-
-    function startStartupSplash() {
-      splashScreens.forEach((splash) => {
-        splash.classList.remove("hidden");
-        splash.style.display = "flex";
+function buildKeyboard(){
+  const rows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+  $(".keys").forEach(container=>{
+    container.innerHTML="";
+    rows.forEach(row=>{
+      const line=document.createElement("div");line.className="keyrow";
+      [...row].forEach(letter=>{
+        const b=document.createElement("button");b.textContent=letter;
+        b.onclick=()=>{typed+=letter;syncText()};
+        line.appendChild(b);
       });
-      setTimeout(() => {
-        splashScreens.forEach((splash) => {
-          splash.classList.add("hidden");
-        });
-        setTimeout(() => {
-          splashScreens.forEach((splash) => {
-            splash.style.display = "none";
-          });
-        }, 210);
-      }, SPLASH_DURATION_MS);
-    }
-
-    function applyDualEyeTransform() {
-      const transformValue = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
-      eyeSharedLayers.forEach((layer) => {
-        layer.style.transform = transformValue;
-      });
-    }
-
-    function resetDualEyeTransform() {
-      panX = 0;
-      panY = 0;
-      zoomScale = 1;
-      prevTwoHandDist = null;
-      applyDualEyeTransform();
-    }
-
-    function setHandStatus(text) {
-      statusPills.forEach((pill) => {
-        pill.textContent = text;
-      });
-    }
-
-    function syncPreviews() {
-      previews.forEach((p) => {
-        p.textContent = typedText;
-      });
-    }
-
-    function syncModeButtons() {
-      btnsManos.forEach((b) => b.classList.toggle("active-mode", handDetectionEnabled));
-      btnsTeclado.forEach((b) => b.classList.toggle("active-mode", keyboardEnabled));
-      btnsMover.forEach((b) => b.classList.toggle("active-mode", moveModeEnabled));
-      btnsCamara.forEach((b) => b.classList.toggle("active-mode", Boolean(cameraStream)));
-      keyboards.forEach((kb) => kb.classList.toggle("visible", keyboardEnabled));
-      appEmbeds.forEach((frame) => frame.classList.toggle("visible", appBoxOpen));
-      syncLayers.forEach((layer) => layer.classList.toggle("active", appBoxOpen && moveModeEnabled));
-      btnsCerrarApp.forEach((btn) => btn.classList.toggle("visible", appBoxOpen));
-      fallbackBanners.forEach((banner) => banner.classList.toggle("visible", appBoxOpen));
-
-      if (!moveModeEnabled) {
-        isDraggingSync = false;
-        prevTwoHandDist = null;
-        lastHandIndexPos = null;
-      }
-
-      if (!handDetectionEnabled) {
-        setHandStatus("MANOS: OFF");
-      } else if (!cameraStream) {
-        setHandStatus("MANOS: ACTIVA CÁMARA");
-      } else if (!handsReady) {
-        setHandStatus("MANOS: CARGANDO...");
-      }
-    }
-
-    function buildAppEmbedUrl(appName) {
-      const rawQuery = typedText.trim();
-      const q = encodeURIComponent(rawQuery);
-      if (appName === "youtube") {
-        return rawQuery
-          ? `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`
-          : "https://www.youtube.com/embed?autoplay=1&playsinline=1";
-      }
-      if (appName === "google") {
-        return rawQuery
-          ? `https://www.google.com/search?igu=1&q=${q}`
-          : "https://www.google.com/webhp?igu=1";
-      }
-      if (appName === "tiktok") {
-        return rawQuery
-          ? `https://www.tiktok.com/search?q=${q}`
-          : "https://www.tiktok.com";
-      }
-      if (appName === "playstore") {
-        return rawQuery
-          ? `https://play.google.com/store/search?q=${q}&c=apps`
-          : "https://play.google.com/store/apps";
-      }
-      return "about:blank";
-    }
-
-    function getExternalAppUrl(appName) {
-      const rawQuery = typedText.trim();
-      const q = encodeURIComponent(rawQuery);
-      if (appName === "youtube") {
-        return rawQuery ? `https://m.youtube.com/results?search_query=${q}` : "https://m.youtube.com";
-      }
-      if (appName === "google") {
-        return rawQuery ? `https://www.google.com/search?q=${q}` : "https://www.google.com";
-      }
-      if (appName === "playstore") {
-        return rawQuery ? `https://play.google.com/store/search?q=${q}&c=apps` : "https://play.google.com/store";
-      }
-      return rawQuery ? `https://www.tiktok.com/search?q=${q}` : "https://www.tiktok.com";
-    }
-
-    function openUrlDirectly(url) {
-      const win = window.open(url, "_blank", "noopener,noreferrer");
-      if (!win) {
-        window.location.href = url;
-      }
-    }
-
-    function openAppOutside() {
-      if (!currentAppName) return;
-      openUrlDirectly(getExternalAppUrl(currentAppName));
-    }
-
-    function openAppInViewport(appName) {
-      currentAppName = appName;
-      appBoxOpen = true;
-      moveModeEnabled = false;
-      resetDualEyeTransform();
-
-      const labelMap = {
-        youtube: "YOUTUBE",
-        google: "GOOGLE",
-        tiktok: "TIKTOK",
-        playstore: "PLAY STORE"
+      container.appendChild(line);
+    });
+    const line=document.createElement("div");line.className="keyrow";
+    [["ESPACIO"," "],["BORRAR","back"],["BUSCAR","search"]].forEach(([label,action])=>{
+      const b=document.createElement("button");b.textContent=label;
+      b.onclick=()=>{
+        if(action===" ")typed+=" ";
+        else if(action==="back")typed=typed.slice(0,-1);
+        else openApp("google");
+        syncText();
       };
-      fallbackTexts.forEach((el) => {
-        el.textContent = labelMap[appName] || appName.toUpperCase();
+      line.appendChild(b);
+    });
+    container.appendChild(line);
+  });
+}
+function clearCanvas(){contexts.forEach((ctx,i)=>ctx.clearRect(0,0,canvases[i].width,canvases[i].height))}
+function resize(){
+  canvases.forEach(c=>{c.width=c.clientWidth;c.height=c.clientHeight});
+}
+window.addEventListener("resize",resize);
+
+async function toggleCamera(){
+  if(stream){
+    stream.getTracks().forEach(t=>t.stop());
+    stream=null;videos.forEach(v=>v.srcObject=null);
+    clearCanvas();stopTracking();update();status("MANOS: LISTO");return;
+  }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"},width:640,height:480},
+      audio:false
+    });
+    videos.forEach(v=>{v.srcObject=stream;v.play()});
+    await initHands();
+    update();startTracking();
+  }catch(e){
+    stream=null;update();alert("No se pudo activar la cámara. Revisa los permisos.");
+  }
+}
+
+async function initHands(){
+  if(model)return;
+  if(typeof Hands!=="function"){status("MANOS: SIN RED");return}
+  model=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+  model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.5,minTrackingConfidence:.5});
+  model.onResults(results=>{
+    if(!handsOn||!stream){clearCanvas();return}
+    const list=results.multiHandLandmarks||[];
+    drawHands(list);handleHands(list);
+    status(list.length?"MANOS: ACTIVA":"MANOS: BUSCANDO");
+  });
+}
+function startTracking(){
+  stopTracking();
+  const tick=async()=>{
+    if(!stream)return;
+    if(handsOn&&model&&videos[0].readyState>=2){
+      try{await model.send({image:videos[0]})}catch(e){}
+    }
+    timer=setTimeout(tick,110);
+  };
+  tick();
+}
+function stopTracking(){if(timer)clearTimeout(timer);timer=null}
+
+function fingerUp(hand,tip,pip){
+  const wrist=hand[0],a=hand[tip],b=hand[pip];
+  return Math.hypot(a.x-wrist.x,a.y-wrist.y)>Math.hypot(b.x-wrist.x,b.y-wrist.y)*1.12;
+}
+function zoomGesture(h){return fingerUp(h,8,6)&&!fingerUp(h,12,10)&&!fingerUp(h,16,14)}
+function mapPoint(p){
+  const r=canvases[0].getBoundingClientRect();
+  const v=videos[0],w=v.videoWidth||r.width,h=v.videoHeight||r.height;
+  const scale=Math.max(r.width/w,r.height/h);
+  return {
+    x:r.left+(r.width-w*scale)/2+p.x*w*scale,
+    y:r.top+(r.height-h*scale)/2+p.y*h*scale
+  };
+}
+function drawHands(list){
+  contexts.forEach((ctx,i)=>{
+    const c=canvases[i];ctx.clearRect(0,0,c.width,c.height);
+    list.forEach(hand=>{
+      ctx.strokeStyle="#22c55e";ctx.lineWidth=2;
+      const points=hand.map(p=>{
+        const v=videos[i],r=c.getBoundingClientRect();
+        const w=v.videoWidth||r.width,h=v.videoHeight||r.height;
+        const s=Math.max(r.width/w,r.height/h);
+        return {x:(r.width-w*s)/2+p.x*w*s,y:(r.height-h*s)/2+p.y*h*s};
       });
-
-      const url = buildAppEmbedUrl(appName);
-      appEmbeds.forEach((frame) => {
-        frame.src = url;
+      [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]].forEach(([a,b])=>{
+        ctx.beginPath();ctx.moveTo(points[a].x,points[a].y);ctx.lineTo(points[b].x,points[b].y);ctx.stroke();
       });
-      syncModeButtons();
-    }
-
-    function closeAppFrame() {
-      appBoxOpen = false;
-      currentAppName = "";
-      moveModeEnabled = false;
-      resetDualEyeTransform();
-      appEmbeds.forEach((frame) => {
-        frame.src = "about:blank";
+      points.forEach((p,j)=>{
+        ctx.fillStyle=j===8?"#fde047":"#fff";
+        ctx.beginPath();ctx.arc(p.x,p.y,j===8?6:3,0,Math.PI*2);ctx.fill();
       });
-      syncModeButtons();
+    });
+  });
+}
+function handleHands(list){
+  const active=list.filter(zoomGesture);
+  if(!active.length){lastDistance=null;lastPoint=null;return}
+  if(moveOn&&active.length>=2){
+    const a=active[0][8],b=active[1][8];
+    const distance=Math.hypot(a.x-b.x,a.y-b.y);
+    if(lastDistance!==null){
+      zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,zoom+(distance-lastDistance)*3.8));
+      transform();
     }
-
-    function bindSyncLayers() {
-      syncLayers.forEach((layer) => {
-        layer.addEventListener("pointerdown", (e) => {
-          if (!moveModeEnabled) return;
-          isDraggingSync = true;
-          dragStartX = e.clientX - panX;
-          dragStartY = e.clientY - panY;
-        });
-
-        layer.addEventListener("pointermove", (e) => {
-          if (!moveModeEnabled || !isDraggingSync) return;
-          panX = Math.max(-360, Math.min(360, e.clientX - dragStartX));
-          panY = Math.max(-360, Math.min(360, e.clientY - dragStartY));
-          applyDualEyeTransform();
-        });
-
-        layer.addEventListener("pointerup", () => {
-          isDraggingSync = false;
-        });
-
-        layer.addEventListener("pointercancel", () => {
-          isDraggingSync = false;
-        });
-      });
+    lastDistance=distance;
+  }else{
+    lastDistance=null;
+  }
+  const point=mapPoint(active[0][8]);
+  if(moveOn&&lastPoint&&active.length===1){
+    const dx=point.x-lastPoint.x,dy=point.y-lastPoint.y;
+    if(Math.hypot(dx,dy)<100){panX+=dx;panY+=dy;transform()}
+  }
+  lastPoint=point;
+  if(!moveOn)touchButton(point.x,point.y);
+}
+function touchButton(x,y){
+  const now=performance.now();
+  if(now-lastTouch<500)return;
+  const elements=$("button");
+  for(const el of elements){
+    if(el.offsetParent===null)continue;
+    const r=el.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
+      if(el===lastElement&&now-lastTouch<550)return;
+      lastElement=el;lastTouch=now;
+      el.click();return;
     }
+  }
+}
 
-    function syncCanvasSize() {
-      [canvasLeft, canvasRight].forEach((c) => {
-        c.width = c.clientWidth || window.innerWidth / 2;
-        c.height = c.clientHeight || window.innerHeight;
-      });
-    }
+syncLayers.forEach(layer=>{
+  let dragging=false,sx=0,sy=0;
+  layer.addEventListener("pointerdown",e=>{
+    if(!moveOn)return;
+    dragging=true;sx=e.clientX-panX;sy=e.clientY-panY;
+    layer.setPointerCapture(e.pointerId);
+  });
+  layer.addEventListener("pointermove",e=>{
+    if(!dragging)return;
+    panX=Math.max(-360,Math.min(360,e.clientX-sx));
+    panY=Math.max(-360,Math.min(360,e.clientY-sy));
+    transform();
+  });
+  layer.addEventListener("pointerup",()=>dragging=false);
+  layer.addEventListener("pointercancel",()=>dragging=false);
+});
 
-    function clearHandCanvas() {
-      ctxLeft.clearRect(0, 0, canvasLeft.width, canvasLeft.height);
-      ctxRight.clearRect(0, 0, canvasRight.width, canvasRight.height);
-    }
-
-    function isFingerExtended(landmarks, tipIdx, pipIdx) {
-      const wrist = landmarks[0];
-      const tip = landmarks[tipIdx];
-      const pip = landmarks[pipIdx];
-      return Math.hypot(tip.x - wrist.x, tip.y - wrist.y) > Math.hypot(pip.x - wrist.x, pip.y - wrist.y) * 1.12;
-    }
-
-    function isThumbExtended(landmarks) {
-      if (!landmarks || landmarks.length < 21) return false;
-      const indexMcp = landmarks[5];
-      const thumbTip = landmarks[4];
-      const thumbIp = landmarks[3];
-      const wrist = landmarks[0];
-      const tipToIndexMcp = Math.hypot(thumbTip.x - indexMcp.x, thumbTip.y - indexMcp.y);
-      const ipToIndexMcp = Math.hypot(thumbIp.x - indexMcp.x, thumbIp.y - indexMcp.y);
-      const tipToWrist = Math.hypot(thumbTip.x - wrist.x, thumbTip.y - wrist.y);
-      const ipToWrist = Math.hypot(thumbIp.x - wrist.x, thumbIp.y - wrist.y);
-      return tipToIndexMcp > ipToIndexMcp * 1.12 && tipToWrist > ipToWrist * 1.04;
-    }
-
-    function isPhotoRightClickGesture(landmarks) {
-      if (!landmarks || landmarks.length < 21) return false;
-      const thumbUp = isThumbExtended(landmarks);
-      const indexExtended = isFingerExtended(landmarks, 8, 6);
-      const middleFolded = !isFingerExtended(landmarks, 12, 10);
-      const ringFolded = !isFingerExtended(landmarks, 16, 14);
-      const pinkyFolded = !isFingerExtended(landmarks, 20, 18);
-      return thumbUp && indexExtended && middleFolded && ringFolded && pinkyFolded;
-    }
-
-    function isZoomFingerGesture(landmarks) {
-      if (!landmarks || landmarks.length < 21) return false;
-      if (isPhotoRightClickGesture(landmarks)) return false;
-      const indexExtended = isFingerExtended(landmarks, 8, 6);
-      const middleFolded = !isFingerExtended(landmarks, 12, 10);
-      const ringFolded = !isFingerExtended(landmarks, 16, 14);
-      return indexExtended && middleFolded && ringFolded;
-    }
-
-    function dispatchRightClickAtPoint(screenX, screenY) {
-      const now = performance.now();
-      if (now - lastRightClickTime < 750) return false;
-      lastRightClickTime = now;
-      rightClickBadgeUntil = now + 750;
-
-      const targetEl = document.elementFromPoint(screenX, screenY);
-      if (!targetEl) return false;
-
-      const rightClickOpts = {
-        bubbles: true,
-        cancelable: true,
-        button: 2,
-        buttons: 2,
-        clientX: screenX,
-        clientY: screenY
-      };
-      if (typeof window.PointerEvent === "function") {
-        targetEl.dispatchEvent(new PointerEvent("pointerdown", { ...rightClickOpts, pointerId: 1, pointerType: "mouse" }));
-      }
-      targetEl.dispatchEvent(new MouseEvent("mousedown", rightClickOpts));
-      if (typeof window.PointerEvent === "function") {
-        targetEl.dispatchEvent(new PointerEvent("pointerup", { ...rightClickOpts, buttons: 0, pointerId: 1, pointerType: "mouse" }));
-      }
-      targetEl.dispatchEvent(new MouseEvent("mouseup", { ...rightClickOpts, buttons: 0 }));
-      targetEl.dispatchEvent(new MouseEvent("contextmenu", rightClickOpts));
-      return true;
-    }
-
-    function flashTouch(el) {
-      if (!el) return;
-      el.classList.add("hand-touch");
-      setTimeout(() => el.classList.remove("hand-touch"), 180);
-    }
-
-    function updateTwoHandZoom(landmarksList) {
-      if (!moveModeEnabled || !indexTouchActive || !landmarksList || landmarksList.length < 2) {
-        prevTwoHandDist = null;
-        return;
-      }
-
-      const h1 = landmarksList[0][8];
-      const h2 = landmarksList[1][8];
-      if (!h1 || !h2 || !isZoomFingerGesture(landmarksList[0]) || !isZoomFingerGesture(landmarksList[1])) {
-        prevTwoHandDist = null;
-        return;
-      }
-
-      const dist = Math.hypot(h1.x - h2.x, h1.y - h2.y);
-      if (prevTwoHandDist !== null) {
-        const delta = dist - prevTwoHandDist;
-        if (Math.abs(delta) > 0.004) {
-          zoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomScale + delta * 3.8));
-          applyDualEyeTransform();
-        }
-      }
-      prevTwoHandDist = dist;
-    }
-
-    function triggerButtonAtPoint(screenX, screenY) {
-      const now = performance.now();
-      const interactiveEls = document.querySelectorAll(".vr-btn, .key-btn, .app-list-btn, .btn-abrir-fuera");
-      let hoveredEl = null;
-
-      for (const el of interactiveEls) {
-        if (el.offsetParent === null) continue;
-        const rect = el.getBoundingClientRect();
-        const pad = 6;
-        if (
-          screenX >= rect.left - pad &&
-          screenX <= rect.right + pad &&
-          screenY >= rect.top - pad &&
-          screenY <= rect.bottom + pad
-        ) {
-          hoveredEl = el;
-          break;
-        }
-      }
-
-      if (!hoveredEl) return false;
-
-      hoveredEl.classList.add("hand-touch");
-      setTimeout(() => hoveredEl.classList.remove("hand-touch"), 180);
-
-      if (hoveredEl === lastHandTouchedEl && now - lastHandTouchTime < 550) {
-        return true;
-      }
-      lastHandTouchedEl = hoveredEl;
-      lastHandTouchTime = now;
-      hoveredEl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
-      return true;
-    }
-
-    function mapNormalizedPointToViewport(pt, viewportEl, videoEl) {
-      const vpRect = viewportEl.getBoundingClientRect();
-      const vw = videoEl && videoEl.videoWidth ? videoEl.videoWidth : vpRect.width;
-      const vh = videoEl && videoEl.videoHeight ? videoEl.videoHeight : vpRect.height;
-
-      const rawX = pt.x * vw;
-      const rawY = pt.y * vh;
-
-      const scale = Math.max(vpRect.width / vw, vpRect.height / vh);
-      const renderedW = vw * scale;
-      const renderedH = vh * scale;
-      const offsetX = (vpRect.width - renderedW) / 2;
-      const offsetY = (vpRect.height - renderedH) / 2;
-
-      return {
-        localX: offsetX + rawX * scale,
-        localY: offsetY + rawY * scale,
-        screenX: vpRect.left + offsetX + rawX * scale,
-        screenY: vpRect.top + offsetY + rawY * scale
-      };
-    }
-
-    function checkHandTouch(landmarksList) {
-      if (!handDetectionEnabled || !landmarksList || !landmarksList.length) {
-        indexTouchActive = false;
-        lastHandIndexPos = null;
-        prevTwoHandDist = null;
-        return;
-      }
-
-      const primaryVp = viewports[0];
-
-      for (const hand of landmarksList) {
-        if (isPhotoRightClickGesture(hand) && hand[8]) {
-          const rcPt = primaryVp
-            ? mapNormalizedPointToViewport(hand[8], primaryVp, videoLeft)
-            : { screenX: hand[8].x * window.innerWidth, screenY: hand[8].y * window.innerHeight };
-          dispatchRightClickAtPoint(rcPt.screenX, rcPt.screenY);
-          prevTwoHandDist = null;
-          lastHandIndexPos = null;
-        }
-      }
-
-      const zoomHands = landmarksList.filter((h) => isZoomFingerGesture(h));
-      indexTouchActive = zoomHands.length > 0;
-
-      if (!indexTouchActive) {
-        lastHandIndexPos = null;
-        prevTwoHandDist = null;
-        return;
-      }
-
-      updateTwoHandZoom(zoomHands);
-
-      for (const landmarks of zoomHands) {
-        const indexTip = landmarks[8];
-        if (!indexTip) continue;
-
-        const fingerMapped = primaryVp
-          ? mapNormalizedPointToViewport(indexTip, primaryVp, videoLeft)
-          : { screenX: indexTip.x * window.innerWidth, screenY: indexTip.y * window.innerHeight };
-
-        const hitBtn = triggerButtonAtPoint(fingerMapped.screenX, fingerMapped.screenY);
-
-        if (!hitBtn && moveModeEnabled && lastHandIndexPos && zoomHands.length === 1) {
-          const dx = fingerMapped.screenX - lastHandIndexPos.x;
-          const dy = fingerMapped.screenY - lastHandIndexPos.y;
-          if (Math.hypot(dx, dy) > 3 && Math.hypot(dx, dy) < 110) {
-            panX = Math.max(-360, Math.min(360, panX + dx * 1.4));
-            panY = Math.max(-360, Math.min(360, panY + dy * 1.4));
-            applyDualEyeTransform();
-          }
-        }
-        lastHandIndexPos = { x: fingerMapped.screenX, y: fingerMapped.screenY };
-      }
-    }
-
-    function drawHandLandmarksForEye(ctx, canvas, viewportEl, videoEl, landmarksList) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!landmarksList || !landmarksList.length || !viewportEl) return;
-
-      const canvasRect = canvas.getBoundingClientRect();
-
-      for (const landmarks of landmarksList) {
-        const rightClickPose = isPhotoRightClickGesture(landmarks);
-        const canZoom = isZoomFingerGesture(landmarks);
-
-        ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canZoom ? "#22c55e" : "#94a3b8");
-        ctx.lineWidth = 2.2;
-        for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
-          const p1 = landmarks[startIdx];
-          const p2 = landmarks[endIdx];
-          if (!p1 || !p2) continue;
-          const m1 = mapNormalizedPointToViewport(p1, viewportEl, videoEl);
-          const m2 = mapNormalizedPointToViewport(p2, viewportEl, videoEl);
-          ctx.beginPath();
-          ctx.moveTo(m1.screenX - canvasRect.left, m1.screenY - canvasRect.top);
-          ctx.lineTo(m2.screenX - canvasRect.left, m2.screenY - canvasRect.top);
-          ctx.stroke();
-        }
-
-        landmarks.forEach((pt, idx) => {
-          const m = mapNormalizedPointToViewport(pt, viewportEl, videoEl);
-          const px = m.screenX - canvasRect.left;
-          const py = m.screenY - canvasRect.top;
-          const radius = idx === 8 ? 8 : 4.5;
-
-          ctx.fillStyle = idx === 8 ? "#fde047" : (rightClickPose ? "#38bdf8" : (canZoom ? "#22c55e" : "#ffffff"));
-          ctx.strokeStyle = "#09090b";
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(px, py, radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        });
-
-        const tip = landmarks[8];
-        if (tip) {
-          const mTip = mapNormalizedPointToViewport(tip, viewportEl, videoEl);
-          ctx.strokeStyle = rightClickPose ? "#38bdf8" : (canZoom ? "#22c55e" : "#ffffff");
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(mTip.screenX - canvasRect.left, mTip.screenY - canvasRect.top, 13, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-    }
-
-    async function initHandsModel() {
-      if (handsModel || typeof window.Hands !== "function") {
-        if (typeof window.Hands !== "function") {
-          setHandStatus("MANOS: SIN RED/CDN");
-        }
-        return;
-      }
-
-      try {
-        setHandStatus("MANOS: CARGANDO...");
-        handsModel = new window.Hands({
-          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
-        });
-        handsModel.setOptions({
-          maxNumHands: 2,
-          modelComplexity: 0,
-          minDetectionConfidence: 0.5,
-          minTrackingConfidence: 0.5
-        });
-        handsModel.onResults((results) => {
-          handsReady = true;
-          if (!handDetectionEnabled || !cameraStream) {
-            clearHandCanvas();
-            return;
-          }
-          const multiLandmarks = results.multiHandLandmarks || [];
-          const rightClickCount = multiLandmarks.filter((h) => isPhotoRightClickGesture(h)).length;
-          const zoomCount = multiLandmarks.filter((h) => isZoomFingerGesture(h)).length;
-          const zoomLabel = Math.abs(zoomScale - 1) > 0.03 ? ` | Z:${zoomScale.toFixed(2)}x` : "";
-          const moveLabel = moveModeEnabled ? " | MOVER:ON" : "";
-          const rcLabel = performance.now() < rightClickBadgeUntil ? " | CLIC DER OK" : "";
-          if (!multiLandmarks.length) {
-            setHandStatus(`MANOS: BUSCANDO${zoomLabel}${moveLabel}${rcLabel}`);
-          } else if (rightClickCount > 0) {
-            setHandStatus(`CLIC DER SEÑA (${rightClickCount})${zoomLabel}${moveLabel}${rcLabel}`);
-          } else if (zoomCount > 0) {
-            setHandStatus(`ZOOM DEDO (${zoomCount})${zoomLabel}${moveLabel}${rcLabel}`);
-          } else {
-            setHandStatus(`MANOS: ACTIVA${zoomLabel}${moveLabel}${rcLabel}`);
-          }
-          drawHandLandmarksForEye(ctxLeft, canvasLeft, viewports[0], videoLeft, multiLandmarks);
-          drawHandLandmarksForEye(ctxRight, canvasRight, viewports[1], videoRight, multiLandmarks);
-          checkHandTouch(multiLandmarks);
-        });
-      } catch (e) {
-        setHandStatus("MANOS: ERROR");
-      }
-    }
-
-    function stopTrackingLoop() {
-      if (trackingTimerId) {
-        clearTimeout(trackingTimerId);
-        trackingTimerId = null;
-      }
-      isSendingFrame = false;
-    }
-
-    function sendDownscaledVideoFrame() {
-      const vw = videoLeft.videoWidth;
-      const vh = videoLeft.videoHeight;
-      if (!vw || !vh) return Promise.resolve();
-
-      const scale = Math.min(1, MAX_HAND_SAMPLE_PX / Math.max(vw, vh));
-      const sw = Math.max(64, Math.round(vw * scale));
-      const sh = Math.max(64, Math.round(vh * scale));
-      if (sampleCanvas.width !== sw || sampleCanvas.height !== sh) {
-        sampleCanvas.width = sw;
-        sampleCanvas.height = sh;
-      }
-      sampleCtx.drawImage(videoLeft, 0, 0, sw, sh);
-      return handsModel.send({ image: sampleCanvas });
-    }
-
-    function startTrackingLoop() {
-      stopTrackingLoop();
-      const tick = async () => {
-        if (!cameraStream) return;
-
-        if (
-          handDetectionEnabled &&
-          handsModel &&
-          !isSendingFrame &&
-          videoLeft.readyState >= 2 &&
-          videoLeft.videoWidth > 0 &&
-          videoLeft.videoHeight > 0
-        ) {
-          isSendingFrame = true;
-          try {
-            await sendDownscaledVideoFrame();
-          } catch (e) {
-            // Reintenta en el siguiente ciclo
-          } finally {
-            isSendingFrame = false;
-          }
-        } else if (!handDetectionEnabled) {
-          clearHandCanvas();
-        }
-
-        trackingTimerId = setTimeout(tick, TRACKING_INTERVAL_MS);
-      };
-      trackingTimerId = setTimeout(tick, 140);
-    }
-
-    async function toggleCamera() {
-      if (cameraStream) {
-        stopTrackingLoop();
-        cameraStream.getTracks().forEach((t) => t.stop());
-        cameraStream = null;
-        videoLeft.srcObject = null;
-        videoRight.srcObject = null;
-        clearHandCanvas();
-        syncModeButtons();
-        return;
-      }
-
-      try {
-        syncCanvasSize();
-        await initHandsModel();
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-            frameRate: { ideal: 24, max: 30 }
-          },
-          audio: false
-        });
-        videoLeft.srcObject = cameraStream;
-        videoRight.srcObject = cameraStream;
-        await Promise.all([
-          videoLeft.play().catch(() => {}),
-          videoRight.play().catch(() => {})
-        ]);
-        syncModeButtons();
-        startTrackingLoop();
-      } catch (err) {
-        alert("No se pudo activar la cámara hacia adelante. Revisa los permisos.");
-        syncModeButtons();
-      }
-    }
-
-    function resetVrView() {
-      vrStage.classList.toggle("flipped");
-      typedText = "";
-      indexTouchActive = false;
-      closeAppFrame();
-      syncPreviews();
-      clearHandCanvas();
-    }
-
-    function buildKeyboards() {
-      const containers = document.querySelectorAll(".js-keys");
-      containers.forEach((container) => {
-        container.innerHTML = "";
-        ROWS.forEach((row) => {
-          const rowEl = document.createElement("div");
-          rowEl.className = "key-row";
-          row.forEach((label) => {
-            const key = document.createElement("button");
-            key.type = "button";
-            key.className = "key-btn" + (label === "BORRAR" ? " key-wide" : "");
-            key.textContent = label;
-            key.addEventListener("click", () => {
-              flashTouch(key);
-              if (label === "BORRAR") {
-                typedText = typedText.slice(0, -1);
-              } else {
-                typedText += label;
-              }
-              syncPreviews();
-            });
-            rowEl.appendChild(key);
-          });
-          container.appendChild(rowEl);
-        });
-
-        const bottomRow = document.createElement("div");
-        bottomRow.className = "key-row";
-
-        const spaceBtn = document.createElement("button");
-        spaceBtn.type = "button";
-        spaceBtn.className = "key-btn key-space";
-        spaceBtn.textContent = "ESPACIO";
-        spaceBtn.addEventListener("click", () => {
-          flashTouch(spaceBtn);
-          typedText += " ";
-          syncPreviews();
-        });
-
-        const ytSearchBtn = document.createElement("button");
-        ytSearchBtn.type = "button";
-        ytSearchBtn.className = "key-btn key-wide";
-        ytSearchBtn.textContent = "IR YT";
-        ytSearchBtn.addEventListener("click", () => {
-          flashTouch(ytSearchBtn);
-          openAppInViewport("youtube");
-        });
-
-        const goSearchBtn = document.createElement("button");
-        goSearchBtn.type = "button";
-        goSearchBtn.className = "key-btn key-wide";
-        goSearchBtn.textContent = "BUSCAR";
-        goSearchBtn.addEventListener("click", () => {
-          flashTouch(goSearchBtn);
-          openAppInViewport("google");
-        });
-
-        bottomRow.append(spaceBtn, ytSearchBtn, goSearchBtn);
-        container.appendChild(bottomRow);
-      });
-    }
-
-    btnsCamara.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      toggleCamera();
-    }));
-    btnsReiniciar.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      resetVrView();
-    }));
-    btnsMover.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      moveModeEnabled = !moveModeEnabled;
-      syncModeButtons();
-    }));
-    btnsManos.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      handDetectionEnabled = !handDetectionEnabled;
-      if (!handDetectionEnabled) {
-        indexTouchActive = false;
-        clearHandCanvas();
-      }
-      syncModeButtons();
-    }));
-    btnsTeclado.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      keyboardEnabled = !keyboardEnabled;
-      syncModeButtons();
-    }));
-    btnsYoutube.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openAppInViewport("youtube");
-    }));
-    btnsGoogle.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openAppInViewport("google");
-    }));
-    btnsTiktok.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openAppInViewport("tiktok");
-    }));
-    btnsPlaystore.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openAppInViewport("playstore");
-    }));
-    btnsAbrirFuera.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      openAppOutside();
-    }));
-    btnsCerrarApp.forEach((b) => b.addEventListener("click", () => {
-      flashTouch(b);
-      closeAppFrame();
-    }));
-
-    window.addEventListener("resize", syncCanvasSize);
-
-    bindSyncLayers();
-    buildKeyboards();
-    syncCanvasSize();
-    syncPreviews();
-    syncModeButtons();
-    startStartupSplash();
-  </script>
+buildKeyboard();
+resize();
+syncText();
+update();
+setTimeout(()=>$(".splash").forEach(s=>s.classList.add("hide")),2500);
+</script>
 </body>
 </html>
