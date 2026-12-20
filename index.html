@@ -13,12 +13,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:
 #stage{display:flex;width:100%;height:100%}
 #stage.flipped{flex-direction:row-reverse}
 .eye{position:relative;width:50%;height:100%;overflow:hidden}
-.viewport{position:absolute;inset:8px 5px;overflow:hidden;clip-path:inset(0 round 36% / 32%);background:#000}
+.viewport{position:absolute;inset:5px 3px;overflow:hidden;clip-path:inset(0 round 30% / 24%);background:#000}
 video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 video{z-index:1;transform:scaleX(-1)}
 canvas{z-index:30;pointer-events:none}
 .shared{position:absolute;inset:0;z-index:10;transform-origin:center;pointer-events:none}
-iframe{width:100%;height:100%;border:0;background:#111;display:none;pointer-events:auto}
+iframe{width:100%;height:100%;border:0;background:#fff;display:none;pointer-events:auto}
 iframe.visible{display:block}
 .splash{position:absolute;inset:0;z-index:40;background:#64748b;display:flex;align-items:center;justify-content:center;flex-direction:column}
 .splash.hide{display:none}
@@ -27,27 +27,65 @@ iframe.visible{display:block}
 .hud{position:absolute;inset:0;z-index:35;pointer-events:none}
 button{border:1px solid #777;border-radius:9px;background:#18181b;color:white;font-weight:bold;cursor:pointer;pointer-events:auto}
 button:active,.active{background:#16a34a!important}
-.top{position:absolute;top:12px;left:8px;right:8px;display:flex;gap:3px}
-.top button{height:27px;flex:1;font-size:7px;padding:0 2px}
-.apps{position:absolute;left:8px;bottom:42px;display:flex;flex-direction:column;gap:4px}
-.apps button{width:80px;height:20px;font-size:7px}
-.youtube{border-color:#ef4444}
-.google{background:#eee;color:#111}
-.tiktok{border-color:#25f4ee}
-.playstore{border-color:#34d399}
+.top{position:absolute;top:12px;left:5px;right:5px;display:flex;gap:3px}
+.top button{height:27px;flex:1;font-size:7px;padding:0 1px}
+
+.apps{
+position:absolute;
+left:50%;
+bottom:42px;
+transform:translateX(-50%);
+display:none;
+flex-direction:row;
+align-items:center;
+justify-content:center;
+gap:9px;
+width:95%;
+}
+.apps.open{display:flex}
+.apps button{
+width:42px;
+height:42px;
+min-width:42px;
+border-radius:50%;
+border:2px solid #777;
+background-size:cover;
+background-position:center;
+background-repeat:no-repeat;
+font-size:0;
+padding:0;
+}
+.apps .youtube{
+background-image:url("https://cdn.simpleicons.org/youtube/FF0000");
+background-color:white;
+}
+.apps .google{
+background-image:url("https://cdn.simpleicons.org/google/4285F4");
+background-color:white;
+}
+.apps .tiktok{
+background-image:url("https://cdn.simpleicons.org/tiktok/000000");
+background-color:white;
+}
+.apps .playstore{
+background-image:url("https://cdn.simpleicons.org/googleplay/34A853");
+background-color:white;
+}
+
+.appsToggle{position:absolute;left:7px;bottom:76px;width:28px;height:28px;font-size:16px}
 .exit{position:absolute;bottom:12px;left:8px;padding:5px 12px;font-size:8px;display:none}
 .exit.visible{display:block}
 .status{position:absolute;bottom:12px;right:8px;background:#111c;padding:5px 8px;border-radius:12px;font-size:7px}
-.keyboard{position:absolute;z-index:38;top:65px;left:50%;transform:translateX(-50%);width:90%;max-width:250px;background:#171717ef;border:1px solid #777;border-radius:12px;padding:5px;display:none}
+.keyboard{position:absolute;z-index:38;top:65px;left:50%;transform:translateX(-50%);width:90%;max-width:250px;background:#171717ef;border:1px solid #777;border-radius:12px;padding:5px;display:none;pointer-events:auto}
 .keyboard.visible{display:block}
-.preview{text-align:center;font-size:10px;min-height:17px}
+.preview{text-align:center;font-size:10px;min-height:17px;overflow:hidden}
 .keyrow{display:flex;justify-content:center;gap:2px;margin:2px 0}
-.keyrow button{flex:1;height:22px;font-size:8px;padding:0}
+.keyrow button{flex:1;height:25px;font-size:8px;padding:0}
 .sync{position:absolute;inset:0;z-index:12;display:none;touch-action:none;pointer-events:auto}
 .sync.active{display:block}
 .fallback{position:absolute;top:45px;left:50%;transform:translateX(-50%);z-index:36;display:none;text-align:center;background:#111;padding:5px;border-radius:8px;font-size:7px;pointer-events:auto}
 .fallback.visible{display:block}
-.fallback button{font-size:7px;background:#16a34a;padding:4px}
+.fallback button{font-size:7px;background:#16a34a;padding:5px}
 </style>
 </head>
 
@@ -69,11 +107,12 @@ button:active,.active{background:#16a34a!important}
 <button class="move">MOVER</button>
 <button class="hands active">MANOS</button>
 </div>
+<button class="appsToggle">&lt;</button>
 <div class="apps">
-<button class="youtube" data-app="youtube">▶ YOUTUBE</button>
-<button class="google" data-app="google">GOOGLE</button>
-<button class="tiktok" data-app="tiktok">TIKTOK</button>
-<button class="playstore" data-app="playstore">PLAY STORE</button>
+<button class="youtube" data-app="youtube" title="YouTube">YOUTUBE</button>
+<button class="google" data-app="google" title="Google">GOOGLE</button>
+<button class="tiktok" data-app="tiktok" title="TikTok">TIKTOK</button>
+<button class="playstore" data-app="playstore" title="Play Store">PLAY STORE</button>
 </div>
 <div class="fallback">¿No carga? <button class="outside">ABRIR FUERA</button></div>
 <button class="exit">SALIR</button>
@@ -97,11 +136,12 @@ button:active,.active{background:#16a34a!important}
 <button class="move">MOVER</button>
 <button class="hands active">MANOS</button>
 </div>
+<button class="appsToggle">&lt;</button>
 <div class="apps">
-<button class="youtube" data-app="youtube">▶ YOUTUBE</button>
-<button class="google" data-app="google">GOOGLE</button>
-<button class="tiktok" data-app="tiktok">TIKTOK</button>
-<button class="playstore" data-app="playstore">PLAY STORE</button>
+<button class="youtube" data-app="youtube" title="YouTube">YOUTUBE</button>
+<button class="google" data-app="google" title="Google">GOOGLE</button>
+<button class="tiktok" data-app="tiktok" title="TikTok">TIKTOK</button>
+<button class="playstore" data-app="playstore" title="Play Store">PLAY STORE</button>
 </div>
 <div class="fallback">¿No carga? <button class="outside">ABRIR FUERA</button></div>
 <button class="exit">SALIR</button>
@@ -127,11 +167,12 @@ const statuses=$(".status");
 
 let stream=null,model=null,timer=null;
 let handsOn=true,keyboardOn=false,moveOn=false,appOpen=false;
-let currentApp="",typed="";
-let panX=0,panY=0,zoom=1,lastDistance=null,lastPoint=null;
-let lastTouch=0,lastElement=null;
+let appsOn=false,currentApp="",typed="";
+let panX=0,panY=0,zoom=1;
+let lastDistance=null,lastPoint=null;
+let lastTouch=0,pinching=false;
 
-const MIN_ZOOM=.35,MAX_ZOOM=2.4;
+const MIN_ZOOM=.4,MAX_ZOOM=2.5;
 
 function status(t){statuses.forEach(x=>x.textContent=t)}
 
@@ -144,6 +185,8 @@ keyboards.forEach(x=>x.classList.toggle("visible",keyboardOn));
 frames.forEach(x=>x.classList.toggle("visible",appOpen));
 $(".exit").forEach(x=>x.classList.toggle("visible",appOpen));
 $(".fallback").forEach(x=>x.classList.toggle("visible",appOpen));
+$(".apps").forEach(x=>x.classList.toggle("open",appsOn));
+$(".appsToggle").forEach(x=>x.textContent=appsOn?">":"<");
 syncLayers.forEach(x=>x.classList.toggle("active",appOpen&&moveOn));
 }
 
@@ -153,41 +196,27 @@ shared.forEach(x=>x.style.transform=value);
 }
 
 function resetTransform(){
-panX=panY=0;zoom=1;lastDistance=null;lastPoint=null;transform();
+panX=0;panY=0;zoom=1;
+lastDistance=null;lastPoint=null;
+transform();
 }
 
 function syncText(){previews.forEach(x=>x.textContent=typed)}
 
 function embedURL(app){
 const q=encodeURIComponent(typed.trim());
-
-if(app==="youtube")
-return q?`https://www.youtube-nocookie.com/embed?listType=search&list=${q}`:"https://www.youtube.com/embed";
-
-if(app==="google")
-return `https://www.google.com/search?igu=1&q=${q}`;
-
-if(app==="tiktok")
-return `https://www.tiktok.com/embed`;
-
-if(app==="playstore")
-return `https://play.google.com/store/search?q=${q}&c=apps`;
-
+if(app==="youtube")return q?`https://www.youtube-nocookie.com/embed?listType=search&list=${q}`:"https://www.youtube.com/embed";
+if(app==="google")return `https://www.google.com/search?igu=1&q=${q}`;
+if(app==="tiktok")return "https://www.tiktok.com/embed";
+if(app==="playstore")return `https://play.google.com/store/search?q=${q}&c=apps`;
 return "about:blank";
 }
 
 function externalURL(){
 const q=encodeURIComponent(typed.trim());
-
-if(currentApp==="youtube")
-return `https://m.youtube.com/results?search_query=${q}`;
-
-if(currentApp==="google")
-return `https://www.google.com/search?q=${q}`;
-
-if(currentApp==="tiktok")
-return `https://www.tiktok.com/search?q=${q}`;
-
+if(currentApp==="youtube")return `https://m.youtube.com/results?search_query=${q}`;
+if(currentApp==="google")return `https://www.google.com/search?q=${q}`;
+if(currentApp==="tiktok")return `https://www.tiktok.com/search?q=${q}`;
 return `https://play.google.com/store/search?q=${q}&c=apps`;
 }
 
@@ -196,7 +225,6 @@ currentApp=app;
 appOpen=true;
 moveOn=false;
 resetTransform();
-
 frames.forEach(f=>f.src=embedURL(app));
 update();
 }
@@ -214,6 +242,12 @@ function outside(){
 if(currentApp)window.open(externalURL(),"_blank");
 }
 
+function toggleApps(){
+appsOn=!appsOn;
+update();
+}
+
+$(".appsToggle").forEach(b=>b.onclick=toggleApps);
 $(".apps button").forEach(b=>b.onclick=()=>openApp(b.dataset.app));
 $(".exit").forEach(b=>b.onclick=closeApp);
 $(".outside").forEach(b=>b.onclick=outside);
@@ -227,11 +261,15 @@ closeApp();
 });
 
 $(".keyboardBtn").forEach(b=>b.onclick=()=>{
-keyboardOn=!keyboardOn;update();
+keyboardOn=!keyboardOn;
+update();
 });
 
 $(".move").forEach(b=>b.onclick=()=>{
-moveOn=!moveOn;lastPoint=null;update();
+moveOn=!moveOn;
+lastPoint=null;
+lastDistance=null;
+update();
 });
 
 $(".hands").forEach(b=>b.onclick=()=>{
@@ -242,41 +280,36 @@ update();
 
 function buildKeyboard(){
 const rows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
-
 $(".keys").forEach(container=>{
 container.innerHTML="";
-
 rows.forEach(row=>{
 const line=document.createElement("div");
 line.className="keyrow";
-
 [...row].forEach(letter=>{
 const b=document.createElement("button");
 b.textContent=letter;
 b.onclick=()=>{typed+=letter;syncText()};
 line.appendChild(b);
 });
-
 container.appendChild(line);
 });
 
 const line=document.createElement("div");
 line.className="keyrow";
-
 [["ESPACIO"," "],["BORRAR","back"],["BUSCAR","search"]].forEach(([label,action])=>{
 const b=document.createElement("button");
 b.textContent=label;
-
 b.onclick=()=>{
 if(action===" ")typed+=" ";
 else if(action==="back")typed=typed.slice(0,-1);
+else{
+if(currentApp)openApp(currentApp);
 else openApp("google");
+}
 syncText();
 };
-
 line.appendChild(b);
 });
-
 container.appendChild(line);
 });
 }
@@ -307,78 +340,51 @@ update();
 status("CÁMARA APAGADA");
 return;
 }
-
 try{
-if(!navigator.mediaDevices?.getUserMedia){
-throw new Error("Cámara no disponible");
-}
-
+if(!navigator.mediaDevices?.getUserMedia)throw new Error("Cámara no disponible");
 stream=await navigator.mediaDevices.getUserMedia({
-video:{
-facingMode:"user",
-width:{ideal:640},
-height:{ideal:480}
-},
+video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},
 audio:false
 });
-
 videos.forEach(v=>{
 v.srcObject=stream;
 v.play().catch(()=>{});
 });
-
 await initHands();
 update();
-
-if(model){
-status("MANOS: BUSCANDO");
-startTracking();
-}else{
-status("SENSOR NO DISPONIBLE");
-}
-
+if(model){status("MANOS: BUSCANDO");startTracking()}
+else status("SENSOR NO DISPONIBLE");
 }catch(e){
 stream=null;
 update();
 status("ERROR DE CÁMARA");
-alert("No se pudo activar la cámara. Revisa los permisos y vuelve a intentarlo.");
+alert("No se pudo activar la cámara. Revisa los permisos.");
 }
 }
 
 async function initHands(){
 if(model)return;
-
 if(typeof Hands!=="function"){
 status("ERROR AL CARGAR SENSOR");
 return;
 }
-
 try{
 model=new Hands({
-locateFile:file=>
-`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
 });
-
 model.setOptions({
 maxNumHands:2,
 modelComplexity:1,
 minDetectionConfidence:.6,
 minTrackingConfidence:.6
 });
-
 model.onResults(results=>{
-if(!handsOn||!stream){
-clearCanvas();
-return;
-}
-
+if(!handsOn||!stream){clearCanvas();return}
 const list=results.multiHandLandmarks||[];
 drawHands(list);
 handleHands(list);
-
 status(list.length?"MANOS: DETECTADAS":"MANOS: BUSCANDO");
 });
-
 }catch(e){
 model=null;
 status("ERROR DEL SENSOR");
@@ -387,21 +393,14 @@ status("ERROR DEL SENSOR");
 
 function startTracking(){
 stopTracking();
-
 const tick=async()=>{
 if(!stream)return;
-
 if(handsOn&&model&&videos[0].readyState>=2){
-try{
-await model.send({image:videos[0]});
-}catch(e){
-status("ERROR DE SEGUIMIENTO");
+try{await model.send({image:videos[0]})}
+catch(e){status("ERROR DE SEGUIMIENTO")}
 }
-}
-
-timer=setTimeout(tick,80);
+timer=setTimeout(tick,50);
 };
-
 tick();
 }
 
@@ -410,17 +409,8 @@ if(timer)clearTimeout(timer);
 timer=null;
 }
 
-function fingerUp(hand,tip,pip){
-const wrist=hand[0],a=hand[tip],b=hand[pip];
-
-return Math.hypot(a.x-wrist.x,a.y-wrist.y)>
-Math.hypot(b.x-wrist.x,b.y-wrist.y)*1.12;
-}
-
-function zoomGesture(h){
-return fingerUp(h,8,6)&&
-!fingerUp(h,12,10)&&
-!fingerUp(h,16,14);
+function isPinching(hand){
+return Math.hypot(hand[4].x-hand[8].x,hand[4].y-hand[8].y)<.045;
 }
 
 function mapPoint(p){
@@ -429,7 +419,6 @@ const v=videos[0];
 const w=v.videoWidth||r.width;
 const h=v.videoHeight||r.height;
 const scale=Math.max(r.width/w,r.height/h);
-
 return{
 x:r.left+(r.width-w*scale)/2+(1-p.x)*w*scale,
 y:r.top+(r.height-h*scale)/2+p.y*h*scale
@@ -440,105 +429,90 @@ function drawHands(list){
 contexts.forEach((ctx,i)=>{
 const c=canvases[i];
 ctx.clearRect(0,0,c.width,c.height);
-
 list.forEach(hand=>{
 ctx.strokeStyle="#22c55e";
 ctx.lineWidth=2;
-
-const points=hand.map(p=>{
 const r=c.getBoundingClientRect();
 const v=videos[i];
 const w=v.videoWidth||r.width;
 const h=v.videoHeight||r.height;
 const s=Math.max(r.width/w,r.height/h);
-
-return{
+const points=hand.map(p=>({
 x:(r.width-w*s)/2+(1-p.x)*w*s,
 y:(r.height-h*s)/2+p.y*h*s
-};
-});
-
+}));
 const lines=[
 [0,1],[1,2],[2,3],[3,4],
 [0,5],[5,6],[6,7],[7,8],
 [5,9],[9,10],[10,11],[11,12],
 [9,13],[13,14],[14,15],[15,16],
-[13,17],[17,18],[18,19],[19,20],
-[0,17]
+[13,17],[17,18],[18,19],[19,20],[0,17]
 ];
-
 lines.forEach(([a,b])=>{
 ctx.beginPath();
 ctx.moveTo(points[a].x,points[a].y);
 ctx.lineTo(points[b].x,points[b].y);
 ctx.stroke();
 });
-
 points.forEach((p,j)=>{
 ctx.fillStyle=j===8?"#fde047":"#fff";
 ctx.beginPath();
-ctx.arc(p.x,p.y,j===8?6:3,0,Math.PI*2);
+ctx.arc(p.x,p.y,j===8?5:3,0,Math.PI*2);
 ctx.fill();
 });
+const p=points[8];
+ctx.beginPath();
+ctx.arc(p.x,p.y,10,0,Math.PI*2);
+ctx.strokeStyle=isPinching(hand)?"#facc15":"#38bdf8";
+ctx.lineWidth=3;
+ctx.stroke();
 });
 });
 }
 
 function handleHands(list){
-const active=list.filter(zoomGesture);
-
-if(!active.length){
-lastDistance=null;
-lastPoint=null;
+if(!list.length){
+lastDistance=null;lastPoint=null;pinching=false;
 return;
 }
+const point=mapPoint(list[0][8]);
+const pinch=isPinching(list[0]);
 
-if(moveOn&&active.length>=2){
-const a=active[0][8],b=active[1][8];
-const distance=Math.hypot(a.x-b.x,a.y-b.y);
-
+if(list.length>=2&&moveOn){
+const distance=Math.hypot(
+list[0][8].x-list[1][8].x,
+list[0][8].y-list[1][8].y
+);
 if(lastDistance!==null){
-zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,
-zoom+(distance-lastDistance)*3.8));
+zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,zoom+(distance-lastDistance)*3.5));
 transform();
 }
-
 lastDistance=distance;
-}else{
-lastDistance=null;
-}
+}else lastDistance=null;
 
-const point=mapPoint(active[0][8]);
-
-if(moveOn&&lastPoint&&active.length===1){
+if(moveOn&&!pinch&&lastPoint){
 const dx=point.x-lastPoint.x;
 const dy=point.y-lastPoint.y;
-
-if(Math.hypot(dx,dy)<100){
-panX+=dx;
-panY+=dy;
-transform();
+if(Math.hypot(dx,dy)<90){
+panX+=dx;panY+=dy;transform();
 }
 }
 
+if(!moveOn&&pinch&&!pinching){
+touchButton(point.x,point.y);
+}
+
+pinching=pinch;
 lastPoint=point;
-
-if(!moveOn)touchButton(point.x,point.y);
 }
 
 function touchButton(x,y){
 const now=performance.now();
-if(now-lastTouch<500)return;
-
+if(now-lastTouch<450)return;
 for(const el of $("button")){
 if(el.offsetParent===null)continue;
-
 const r=el.getBoundingClientRect();
-
 if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-if(el===lastElement&&now-lastTouch<550)return;
-
-lastElement=el;
 lastTouch=now;
 el.click();
 return;
@@ -548,24 +522,19 @@ return;
 
 syncLayers.forEach(layer=>{
 let dragging=false,sx=0,sy=0;
-
 layer.addEventListener("pointerdown",e=>{
 if(!moveOn)return;
-
 dragging=true;
 sx=e.clientX-panX;
 sy=e.clientY-panY;
 layer.setPointerCapture(e.pointerId);
 });
-
 layer.addEventListener("pointermove",e=>{
 if(!dragging)return;
-
-panX=Math.max(-360,Math.min(360,e.clientX-sx));
-panY=Math.max(-360,Math.min(360,e.clientY-sy));
+panX=Math.max(-500,Math.min(500,e.clientX-sx));
+panY=Math.max(-500,Math.min(500,e.clientY-sy));
 transform();
 });
-
 layer.addEventListener("pointerup",()=>dragging=false);
 layer.addEventListener("pointercancel",()=>dragging=false);
 });
