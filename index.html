@@ -4,16 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Vria VR 1.0</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:white;font-family:Arial}
-#stage{display:flex;width:100%;height:100%;background:#000}
+#stage{display:flex;width:100%;height:100%}
 #stage.flipped{flex-direction:row-reverse}
 .eye{position:relative;width:50%;height:100%;overflow:hidden}
 .viewport{position:absolute;inset:8px 5px;overflow:hidden;clip-path:inset(0 round 36% / 32%);background:#000}
 video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-video{z-index:1}
+video{z-index:1;transform:scaleX(-1)}
 canvas{z-index:30;pointer-events:none}
 .shared{position:absolute;inset:0;z-index:10;transform-origin:center;pointer-events:none}
 iframe{width:100%;height:100%;border:0;background:#111;display:none;pointer-events:auto}
@@ -26,7 +28,7 @@ iframe.visible{display:block}
 button{border:1px solid #777;border-radius:9px;background:#18181b;color:white;font-weight:bold;cursor:pointer;pointer-events:auto}
 button:active,.active{background:#16a34a!important}
 .top{position:absolute;top:12px;left:8px;right:8px;display:flex;gap:3px}
-.top button{height:27px;flex:1;font-size:7px}
+.top button{height:27px;flex:1;font-size:7px;padding:0 2px}
 .apps{position:absolute;left:8px;bottom:42px;display:flex;flex-direction:column;gap:4px}
 .apps button{width:80px;height:20px;font-size:7px}
 .youtube{border-color:#ef4444}
@@ -36,93 +38,78 @@ button:active,.active{background:#16a34a!important}
 .exit{position:absolute;bottom:12px;left:8px;padding:5px 12px;font-size:8px;display:none}
 .exit.visible{display:block}
 .status{position:absolute;bottom:12px;right:8px;background:#111c;padding:5px 8px;border-radius:12px;font-size:7px}
-.keyboard{position:absolute;z-index:38;top:65px;left:50%;transform:translateX(-50%);width:90%;max-width:250px;background:#171717eF;border:1px solid #777;border-radius:12px;padding:5px;display:none}
+.keyboard{position:absolute;z-index:38;top:65px;left:50%;transform:translateX(-50%);width:90%;max-width:250px;background:#171717ef;border:1px solid #777;border-radius:12px;padding:5px;display:none}
 .keyboard.visible{display:block}
 .preview{text-align:center;font-size:10px;min-height:17px}
 .keyrow{display:flex;justify-content:center;gap:2px;margin:2px 0}
 .keyrow button{flex:1;height:22px;font-size:8px;padding:0}
-.sync{position:absolute;inset:0;z-index:12;display:none;touch-action:none}
+.sync{position:absolute;inset:0;z-index:12;display:none;touch-action:none;pointer-events:auto}
 .sync.active{display:block}
-.fallback{position:absolute;top:45px;left:50%;transform:translateX(-50%);z-index:25;display:none;text-align:center;background:#111;padding:5px;border-radius:8px;font-size:7px}
+.fallback{position:absolute;top:45px;left:50%;transform:translateX(-50%);z-index:36;display:none;text-align:center;background:#111;padding:5px;border-radius:8px;font-size:7px;pointer-events:auto}
 .fallback.visible{display:block}
 .fallback button{font-size:7px;background:#16a34a;padding:4px}
 </style>
 </head>
+
 <body>
 <div id="stage">
-  <section class="eye">
-    <div class="viewport">
-      <div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
-      <video autoplay muted playsinline id="videoLeft"></video>
-      <div class="shared">
-        <iframe class="app"></iframe>
-        <div class="sync"></div>
-      </div>
-      <canvas id="canvasLeft"></canvas>
-    </div>
-    <div class="hud">
-      <div class="top">
-        <button class="camera">CÁMARA</button>
-        <button class="reset">REINICIAR</button>
-        <button class="keyboardBtn">TECLADO</button>
-        <button class="move">MOVER</button>
-        <button class="hands active">MANOS</button>
-      </div>
-      <div class="apps">
-        <button class="youtube" data-app="youtube">▶ YOUTUBE</button>
-        <button class="google" data-app="google">GOOGLE</button>
-        <button class="tiktok" data-app="tiktok">TIKTOK</button>
-        <button class="playstore" data-app="playstore">PLAY STORE</button>
-      </div>
-      <div class="fallback">
-        ¿No carga?
-        <button class="outside">ABRIR FUERA</button>
-      </div>
-      <button class="exit">SALIR</button>
-      <div class="status">MANOS: LISTO</div>
-    </div>
-    <div class="keyboard">
-      <div class="preview"></div>
-      <div class="keys"></div>
-    </div>
-  </section>
 
-  <section class="eye">
-    <div class="viewport">
-      <div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
-      <video autoplay muted playsinline id="videoRight"></video>
-      <div class="shared">
-        <iframe class="app"></iframe>
-        <div class="sync"></div>
-      </div>
-      <canvas id="canvasRight"></canvas>
-    </div>
-    <div class="hud">
-      <div class="top">
-        <button class="camera">CÁMARA</button>
-        <button class="reset">REINICIAR</button>
-        <button class="keyboardBtn">TECLADO</button>
-        <button class="move">MOVER</button>
-        <button class="hands active">MANOS</button>
-      </div>
-      <div class="apps">
-        <button class="youtube" data-app="youtube">▶ YOUTUBE</button>
-        <button class="google" data-app="google">GOOGLE</button>
-        <button class="tiktok" data-app="tiktok">TIKTOK</button>
-        <button class="playstore" data-app="playstore">PLAY STORE</button>
-      </div>
-      <div class="fallback">
-        ¿No carga?
-        <button class="outside">ABRIR FUERA</button>
-      </div>
-      <button class="exit">SALIR</button>
-      <div class="status">MANOS: LISTO</div>
-    </div>
-    <div class="keyboard">
-      <div class="preview"></div>
-      <div class="keys"></div>
-    </div>
-  </section>
+<section class="eye">
+<div class="viewport">
+<div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
+<video autoplay muted playsinline id="videoLeft"></video>
+<div class="shared"><iframe class="app"></iframe><div class="sync"></div></div>
+<canvas id="canvasLeft"></canvas>
+</div>
+<div class="hud">
+<div class="top">
+<button class="camera">CÁMARA</button>
+<button class="reset">REINICIAR</button>
+<button class="keyboardBtn">TECLADO</button>
+<button class="move">MOVER</button>
+<button class="hands active">MANOS</button>
+</div>
+<div class="apps">
+<button class="youtube" data-app="youtube">▶ YOUTUBE</button>
+<button class="google" data-app="google">GOOGLE</button>
+<button class="tiktok" data-app="tiktok">TIKTOK</button>
+<button class="playstore" data-app="playstore">PLAY STORE</button>
+</div>
+<div class="fallback">¿No carga? <button class="outside">ABRIR FUERA</button></div>
+<button class="exit">SALIR</button>
+<div class="status">CÁMARA APAGADA</div>
+</div>
+<div class="keyboard"><div class="preview"></div><div class="keys"></div></div>
+</section>
+
+<section class="eye">
+<div class="viewport">
+<div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
+<video autoplay muted playsinline id="videoRight"></video>
+<div class="shared"><iframe class="app"></iframe><div class="sync"></div></div>
+<canvas id="canvasRight"></canvas>
+</div>
+<div class="hud">
+<div class="top">
+<button class="camera">CÁMARA</button>
+<button class="reset">REINICIAR</button>
+<button class="keyboardBtn">TECLADO</button>
+<button class="move">MOVER</button>
+<button class="hands active">MANOS</button>
+</div>
+<div class="apps">
+<button class="youtube" data-app="youtube">▶ YOUTUBE</button>
+<button class="google" data-app="google">GOOGLE</button>
+<button class="tiktok" data-app="tiktok">TIKTOK</button>
+<button class="playstore" data-app="playstore">PLAY STORE</button>
+</div>
+<div class="fallback">¿No carga? <button class="outside">ABRIR FUERA</button></div>
+<button class="exit">SALIR</button>
+<div class="status">CÁMARA APAGADA</div>
+</div>
+<div class="keyboard"><div class="preview"></div><div class="keys"></div></div>
+</section>
+
 </div>
 
 <script>
@@ -141,241 +128,456 @@ const statuses=$(".status");
 let stream=null,model=null,timer=null;
 let handsOn=true,keyboardOn=false,moveOn=false,appOpen=false;
 let currentApp="",typed="";
-let panX=0,panY=0,zoom=1,lastDistance=null;
-let lastTouch=0,lastElement=null,lastPoint=null;
+let panX=0,panY=0,zoom=1,lastDistance=null,lastPoint=null;
+let lastTouch=0,lastElement=null;
+
 const MIN_ZOOM=.35,MAX_ZOOM=2.4;
 
 function status(t){statuses.forEach(x=>x.textContent=t)}
+
 function update(){
-  $(".camera").forEach(x=>x.classList.toggle("active",!!stream));
-  $(".hands").forEach(x=>x.classList.toggle("active",handsOn));
-  $(".keyboardBtn").forEach(x=>x.classList.toggle("active",keyboardOn));
-  $(".move").forEach(x=>x.classList.toggle("active",moveOn));
-  keyboards.forEach(x=>x.classList.toggle("visible",keyboardOn));
-  frames.forEach(x=>x.classList.toggle("visible",appOpen));
-  $(".exit").forEach(x=>x.classList.toggle("visible",appOpen));
-  $(".fallback").forEach(x=>x.classList.toggle("visible",appOpen));
-  syncLayers.forEach(x=>x.classList.toggle("active",appOpen&&moveOn));
+$(".camera").forEach(x=>x.classList.toggle("active",!!stream));
+$(".hands").forEach(x=>x.classList.toggle("active",handsOn));
+$(".keyboardBtn").forEach(x=>x.classList.toggle("active",keyboardOn));
+$(".move").forEach(x=>x.classList.toggle("active",moveOn));
+keyboards.forEach(x=>x.classList.toggle("visible",keyboardOn));
+frames.forEach(x=>x.classList.toggle("visible",appOpen));
+$(".exit").forEach(x=>x.classList.toggle("visible",appOpen));
+$(".fallback").forEach(x=>x.classList.toggle("visible",appOpen));
+syncLayers.forEach(x=>x.classList.toggle("active",appOpen&&moveOn));
 }
+
 function transform(){
-  const value=`translate(${panX}px,${panY}px) scale(${zoom})`;
-  shared.forEach(x=>x.style.transform=value);
+const value=`translate(${panX}px,${panY}px) scale(${zoom})`;
+shared.forEach(x=>x.style.transform=value);
 }
-function resetTransform(){panX=panY=0;zoom=1;lastDistance=null;transform()}
+
+function resetTransform(){
+panX=panY=0;zoom=1;lastDistance=null;lastPoint=null;transform();
+}
+
 function syncText(){previews.forEach(x=>x.textContent=typed)}
 
 function embedURL(app){
-  const q=encodeURIComponent(typed.trim());
-  if(app==="youtube")return q?`https://www.youtube.com/embed?listType=search&list=${q}`:"https://www.youtube.com/embed";
-  if(app==="google")return `https://www.google.com/search?igu=1&q=${q}`;
-  if(app==="tiktok")return q?`https://www.tiktok.com/search?q=${q}`:"https://www.tiktok.com";
-  if(app==="playstore")return `https://play.google.com/store/search?q=${q}&c=apps`;
-  return "about:blank";
+const q=encodeURIComponent(typed.trim());
+
+if(app==="youtube")
+return q?`https://www.youtube-nocookie.com/embed?listType=search&list=${q}`:"https://www.youtube.com/embed";
+
+if(app==="google")
+return `https://www.google.com/search?igu=1&q=${q}`;
+
+if(app==="tiktok")
+return `https://www.tiktok.com/embed`;
+
+if(app==="playstore")
+return `https://play.google.com/store/search?q=${q}&c=apps`;
+
+return "about:blank";
 }
+
 function externalURL(){
-  const q=encodeURIComponent(typed.trim());
-  if(currentApp==="youtube")return q?`https://m.youtube.com/results?search_query=${q}`:"https://m.youtube.com";
-  if(currentApp==="google")return `https://www.google.com/search?q=${q}`;
-  if(currentApp==="tiktok")return q?`https://www.tiktok.com/search?q=${q}`:"https://www.tiktok.com";
-  return `https://play.google.com/store/search?q=${q}&c=apps`;
+const q=encodeURIComponent(typed.trim());
+
+if(currentApp==="youtube")
+return `https://m.youtube.com/results?search_query=${q}`;
+
+if(currentApp==="google")
+return `https://www.google.com/search?q=${q}`;
+
+if(currentApp==="tiktok")
+return `https://www.tiktok.com/search?q=${q}`;
+
+return `https://play.google.com/store/search?q=${q}&c=apps`;
 }
+
 function openApp(app){
-  currentApp=app;appOpen=true;moveOn=false;resetTransform();
-  const url=embedURL(app);
-  frames.forEach(f=>f.src=url);
-  update();
+currentApp=app;
+appOpen=true;
+moveOn=false;
+resetTransform();
+
+frames.forEach(f=>f.src=embedURL(app));
+update();
 }
+
 function closeApp(){
-  appOpen=false;currentApp="";moveOn=false;
-  frames.forEach(f=>f.src="about:blank");
-  resetTransform();update();
+appOpen=false;
+currentApp="";
+moveOn=false;
+frames.forEach(f=>f.src="about:blank");
+resetTransform();
+update();
 }
-function outside(){if(currentApp)window.open(externalURL(),"_blank")}
+
+function outside(){
+if(currentApp)window.open(externalURL(),"_blank");
+}
 
 $(".apps button").forEach(b=>b.onclick=()=>openApp(b.dataset.app));
 $(".exit").forEach(b=>b.onclick=closeApp);
 $(".outside").forEach(b=>b.onclick=outside);
-
 $(".camera").forEach(b=>b.onclick=toggleCamera);
+
 $(".reset").forEach(b=>b.onclick=()=>{
-  stage.classList.toggle("flipped");
-  typed="";syncText();closeApp();
+stage.classList.toggle("flipped");
+typed="";
+syncText();
+closeApp();
 });
-$(".keyboardBtn").forEach(b=>b.onclick=()=>{keyboardOn=!keyboardOn;update()});
-$(".move").forEach(b=>b.onclick=()=>{moveOn=!moveOn;update()});
-$(".hands").forEach(b=>b.onclick=()=>{handsOn=!handsOn;if(!handsOn)clearCanvas();update()});
+
+$(".keyboardBtn").forEach(b=>b.onclick=()=>{
+keyboardOn=!keyboardOn;update();
+});
+
+$(".move").forEach(b=>b.onclick=()=>{
+moveOn=!moveOn;lastPoint=null;update();
+});
+
+$(".hands").forEach(b=>b.onclick=()=>{
+handsOn=!handsOn;
+if(!handsOn)clearCanvas();
+update();
+});
 
 function buildKeyboard(){
-  const rows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
-  $(".keys").forEach(container=>{
-    container.innerHTML="";
-    rows.forEach(row=>{
-      const line=document.createElement("div");line.className="keyrow";
-      [...row].forEach(letter=>{
-        const b=document.createElement("button");b.textContent=letter;
-        b.onclick=()=>{typed+=letter;syncText()};
-        line.appendChild(b);
-      });
-      container.appendChild(line);
-    });
-    const line=document.createElement("div");line.className="keyrow";
-    [["ESPACIO"," "],["BORRAR","back"],["BUSCAR","search"]].forEach(([label,action])=>{
-      const b=document.createElement("button");b.textContent=label;
-      b.onclick=()=>{
-        if(action===" ")typed+=" ";
-        else if(action==="back")typed=typed.slice(0,-1);
-        else openApp("google");
-        syncText();
-      };
-      line.appendChild(b);
-    });
-    container.appendChild(line);
-  });
+const rows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+
+$(".keys").forEach(container=>{
+container.innerHTML="";
+
+rows.forEach(row=>{
+const line=document.createElement("div");
+line.className="keyrow";
+
+[...row].forEach(letter=>{
+const b=document.createElement("button");
+b.textContent=letter;
+b.onclick=()=>{typed+=letter;syncText()};
+line.appendChild(b);
+});
+
+container.appendChild(line);
+});
+
+const line=document.createElement("div");
+line.className="keyrow";
+
+[["ESPACIO"," "],["BORRAR","back"],["BUSCAR","search"]].forEach(([label,action])=>{
+const b=document.createElement("button");
+b.textContent=label;
+
+b.onclick=()=>{
+if(action===" ")typed+=" ";
+else if(action==="back")typed=typed.slice(0,-1);
+else openApp("google");
+syncText();
+};
+
+line.appendChild(b);
+});
+
+container.appendChild(line);
+});
 }
-function clearCanvas(){contexts.forEach((ctx,i)=>ctx.clearRect(0,0,canvases[i].width,canvases[i].height))}
+
+function clearCanvas(){
+contexts.forEach((ctx,i)=>{
+ctx.clearRect(0,0,canvases[i].width,canvases[i].height);
+});
+}
+
 function resize(){
-  canvases.forEach(c=>{c.width=c.clientWidth;c.height=c.clientHeight});
+canvases.forEach(c=>{
+c.width=c.clientWidth;
+c.height=c.clientHeight;
+});
 }
+
 window.addEventListener("resize",resize);
 
 async function toggleCamera(){
-  if(stream){
-    stream.getTracks().forEach(t=>t.stop());
-    stream=null;videos.forEach(v=>v.srcObject=null);
-    clearCanvas();stopTracking();update();status("MANOS: LISTO");return;
-  }
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:"environment"},width:640,height:480},
-      audio:false
-    });
-    videos.forEach(v=>{v.srcObject=stream;v.play()});
-    await initHands();
-    update();startTracking();
-  }catch(e){
-    stream=null;update();alert("No se pudo activar la cámara. Revisa los permisos.");
-  }
+if(stream){
+stream.getTracks().forEach(t=>t.stop());
+stream=null;
+videos.forEach(v=>v.srcObject=null);
+stopTracking();
+clearCanvas();
+update();
+status("CÁMARA APAGADA");
+return;
+}
+
+try{
+if(!navigator.mediaDevices?.getUserMedia){
+throw new Error("Cámara no disponible");
+}
+
+stream=await navigator.mediaDevices.getUserMedia({
+video:{
+facingMode:"user",
+width:{ideal:640},
+height:{ideal:480}
+},
+audio:false
+});
+
+videos.forEach(v=>{
+v.srcObject=stream;
+v.play().catch(()=>{});
+});
+
+await initHands();
+update();
+
+if(model){
+status("MANOS: BUSCANDO");
+startTracking();
+}else{
+status("SENSOR NO DISPONIBLE");
+}
+
+}catch(e){
+stream=null;
+update();
+status("ERROR DE CÁMARA");
+alert("No se pudo activar la cámara. Revisa los permisos y vuelve a intentarlo.");
+}
 }
 
 async function initHands(){
-  if(model)return;
-  if(typeof Hands!=="function"){status("MANOS: SIN RED");return}
-  model=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
-  model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.5,minTrackingConfidence:.5});
-  model.onResults(results=>{
-    if(!handsOn||!stream){clearCanvas();return}
-    const list=results.multiHandLandmarks||[];
-    drawHands(list);handleHands(list);
-    status(list.length?"MANOS: ACTIVA":"MANOS: BUSCANDO");
-  });
+if(model)return;
+
+if(typeof Hands!=="function"){
+status("ERROR AL CARGAR SENSOR");
+return;
 }
+
+try{
+model=new Hands({
+locateFile:file=>
+`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+});
+
+model.setOptions({
+maxNumHands:2,
+modelComplexity:1,
+minDetectionConfidence:.6,
+minTrackingConfidence:.6
+});
+
+model.onResults(results=>{
+if(!handsOn||!stream){
+clearCanvas();
+return;
+}
+
+const list=results.multiHandLandmarks||[];
+drawHands(list);
+handleHands(list);
+
+status(list.length?"MANOS: DETECTADAS":"MANOS: BUSCANDO");
+});
+
+}catch(e){
+model=null;
+status("ERROR DEL SENSOR");
+}
+}
+
 function startTracking(){
-  stopTracking();
-  const tick=async()=>{
-    if(!stream)return;
-    if(handsOn&&model&&videos[0].readyState>=2){
-      try{await model.send({image:videos[0]})}catch(e){}
-    }
-    timer=setTimeout(tick,110);
-  };
-  tick();
+stopTracking();
+
+const tick=async()=>{
+if(!stream)return;
+
+if(handsOn&&model&&videos[0].readyState>=2){
+try{
+await model.send({image:videos[0]});
+}catch(e){
+status("ERROR DE SEGUIMIENTO");
 }
-function stopTracking(){if(timer)clearTimeout(timer);timer=null}
+}
+
+timer=setTimeout(tick,80);
+};
+
+tick();
+}
+
+function stopTracking(){
+if(timer)clearTimeout(timer);
+timer=null;
+}
 
 function fingerUp(hand,tip,pip){
-  const wrist=hand[0],a=hand[tip],b=hand[pip];
-  return Math.hypot(a.x-wrist.x,a.y-wrist.y)>Math.hypot(b.x-wrist.x,b.y-wrist.y)*1.12;
+const wrist=hand[0],a=hand[tip],b=hand[pip];
+
+return Math.hypot(a.x-wrist.x,a.y-wrist.y)>
+Math.hypot(b.x-wrist.x,b.y-wrist.y)*1.12;
 }
-function zoomGesture(h){return fingerUp(h,8,6)&&!fingerUp(h,12,10)&&!fingerUp(h,16,14)}
+
+function zoomGesture(h){
+return fingerUp(h,8,6)&&
+!fingerUp(h,12,10)&&
+!fingerUp(h,16,14);
+}
+
 function mapPoint(p){
-  const r=canvases[0].getBoundingClientRect();
-  const v=videos[0],w=v.videoWidth||r.width,h=v.videoHeight||r.height;
-  const scale=Math.max(r.width/w,r.height/h);
-  return {
-    x:r.left+(r.width-w*scale)/2+p.x*w*scale,
-    y:r.top+(r.height-h*scale)/2+p.y*h*scale
-  };
+const r=canvases[0].getBoundingClientRect();
+const v=videos[0];
+const w=v.videoWidth||r.width;
+const h=v.videoHeight||r.height;
+const scale=Math.max(r.width/w,r.height/h);
+
+return{
+x:r.left+(r.width-w*scale)/2+(1-p.x)*w*scale,
+y:r.top+(r.height-h*scale)/2+p.y*h*scale
+};
 }
+
 function drawHands(list){
-  contexts.forEach((ctx,i)=>{
-    const c=canvases[i];ctx.clearRect(0,0,c.width,c.height);
-    list.forEach(hand=>{
-      ctx.strokeStyle="#22c55e";ctx.lineWidth=2;
-      const points=hand.map(p=>{
-        const v=videos[i],r=c.getBoundingClientRect();
-        const w=v.videoWidth||r.width,h=v.videoHeight||r.height;
-        const s=Math.max(r.width/w,r.height/h);
-        return {x:(r.width-w*s)/2+p.x*w*s,y:(r.height-h*s)/2+p.y*h*s};
-      });
-      [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]].forEach(([a,b])=>{
-        ctx.beginPath();ctx.moveTo(points[a].x,points[a].y);ctx.lineTo(points[b].x,points[b].y);ctx.stroke();
-      });
-      points.forEach((p,j)=>{
-        ctx.fillStyle=j===8?"#fde047":"#fff";
-        ctx.beginPath();ctx.arc(p.x,p.y,j===8?6:3,0,Math.PI*2);ctx.fill();
-      });
-    });
-  });
+contexts.forEach((ctx,i)=>{
+const c=canvases[i];
+ctx.clearRect(0,0,c.width,c.height);
+
+list.forEach(hand=>{
+ctx.strokeStyle="#22c55e";
+ctx.lineWidth=2;
+
+const points=hand.map(p=>{
+const r=c.getBoundingClientRect();
+const v=videos[i];
+const w=v.videoWidth||r.width;
+const h=v.videoHeight||r.height;
+const s=Math.max(r.width/w,r.height/h);
+
+return{
+x:(r.width-w*s)/2+(1-p.x)*w*s,
+y:(r.height-h*s)/2+p.y*h*s
+};
+});
+
+const lines=[
+[0,1],[1,2],[2,3],[3,4],
+[0,5],[5,6],[6,7],[7,8],
+[5,9],[9,10],[10,11],[11,12],
+[9,13],[13,14],[14,15],[15,16],
+[13,17],[17,18],[18,19],[19,20],
+[0,17]
+];
+
+lines.forEach(([a,b])=>{
+ctx.beginPath();
+ctx.moveTo(points[a].x,points[a].y);
+ctx.lineTo(points[b].x,points[b].y);
+ctx.stroke();
+});
+
+points.forEach((p,j)=>{
+ctx.fillStyle=j===8?"#fde047":"#fff";
+ctx.beginPath();
+ctx.arc(p.x,p.y,j===8?6:3,0,Math.PI*2);
+ctx.fill();
+});
+});
+});
 }
+
 function handleHands(list){
-  const active=list.filter(zoomGesture);
-  if(!active.length){lastDistance=null;lastPoint=null;return}
-  if(moveOn&&active.length>=2){
-    const a=active[0][8],b=active[1][8];
-    const distance=Math.hypot(a.x-b.x,a.y-b.y);
-    if(lastDistance!==null){
-      zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,zoom+(distance-lastDistance)*3.8));
-      transform();
-    }
-    lastDistance=distance;
-  }else{
-    lastDistance=null;
-  }
-  const point=mapPoint(active[0][8]);
-  if(moveOn&&lastPoint&&active.length===1){
-    const dx=point.x-lastPoint.x,dy=point.y-lastPoint.y;
-    if(Math.hypot(dx,dy)<100){panX+=dx;panY+=dy;transform()}
-  }
-  lastPoint=point;
-  if(!moveOn)touchButton(point.x,point.y);
+const active=list.filter(zoomGesture);
+
+if(!active.length){
+lastDistance=null;
+lastPoint=null;
+return;
 }
+
+if(moveOn&&active.length>=2){
+const a=active[0][8],b=active[1][8];
+const distance=Math.hypot(a.x-b.x,a.y-b.y);
+
+if(lastDistance!==null){
+zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,
+zoom+(distance-lastDistance)*3.8));
+transform();
+}
+
+lastDistance=distance;
+}else{
+lastDistance=null;
+}
+
+const point=mapPoint(active[0][8]);
+
+if(moveOn&&lastPoint&&active.length===1){
+const dx=point.x-lastPoint.x;
+const dy=point.y-lastPoint.y;
+
+if(Math.hypot(dx,dy)<100){
+panX+=dx;
+panY+=dy;
+transform();
+}
+}
+
+lastPoint=point;
+
+if(!moveOn)touchButton(point.x,point.y);
+}
+
 function touchButton(x,y){
-  const now=performance.now();
-  if(now-lastTouch<500)return;
-  const elements=$("button");
-  for(const el of elements){
-    if(el.offsetParent===null)continue;
-    const r=el.getBoundingClientRect();
-    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-      if(el===lastElement&&now-lastTouch<550)return;
-      lastElement=el;lastTouch=now;
-      el.click();return;
-    }
-  }
+const now=performance.now();
+if(now-lastTouch<500)return;
+
+for(const el of $("button")){
+if(el.offsetParent===null)continue;
+
+const r=el.getBoundingClientRect();
+
+if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
+if(el===lastElement&&now-lastTouch<550)return;
+
+lastElement=el;
+lastTouch=now;
+el.click();
+return;
+}
+}
 }
 
 syncLayers.forEach(layer=>{
-  let dragging=false,sx=0,sy=0;
-  layer.addEventListener("pointerdown",e=>{
-    if(!moveOn)return;
-    dragging=true;sx=e.clientX-panX;sy=e.clientY-panY;
-    layer.setPointerCapture(e.pointerId);
-  });
-  layer.addEventListener("pointermove",e=>{
-    if(!dragging)return;
-    panX=Math.max(-360,Math.min(360,e.clientX-sx));
-    panY=Math.max(-360,Math.min(360,e.clientY-sy));
-    transform();
-  });
-  layer.addEventListener("pointerup",()=>dragging=false);
-  layer.addEventListener("pointercancel",()=>dragging=false);
+let dragging=false,sx=0,sy=0;
+
+layer.addEventListener("pointerdown",e=>{
+if(!moveOn)return;
+
+dragging=true;
+sx=e.clientX-panX;
+sy=e.clientY-panY;
+layer.setPointerCapture(e.pointerId);
+});
+
+layer.addEventListener("pointermove",e=>{
+if(!dragging)return;
+
+panX=Math.max(-360,Math.min(360,e.clientX-sx));
+panY=Math.max(-360,Math.min(360,e.clientY-sy));
+transform();
+});
+
+layer.addEventListener("pointerup",()=>dragging=false);
+layer.addEventListener("pointercancel",()=>dragging=false);
 });
 
 buildKeyboard();
 resize();
 syncText();
 update();
-setTimeout(()=>$(".splash").forEach(s=>s.classList.add("hide")),2500);
+
+setTimeout(()=>{
+$(".splash").forEach(s=>s.classList.add("hide"));
+},2500);
 </script>
 </body>
 </html>
