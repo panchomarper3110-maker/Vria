@@ -2,551 +2,343 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Vria VR 1.0</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
 
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:white;font-family:Arial}
-#stage{display:flex;width:100%;height:100%}
-#stage.flipped{flex-direction:row-reverse}
-.eye{position:relative;width:50%;height:100%;overflow:hidden}
-.viewport{position:absolute;inset:5px 3px;overflow:hidden;clip-path:inset(0 round 30% / 24%);background:#000}
-video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-video{z-index:1;transform:scaleX(-1)}
-canvas{z-index:30;pointer-events:none}
-.shared{position:absolute;inset:0;z-index:10;transform-origin:center;pointer-events:none}
-iframe{width:100%;height:100%;border:0;background:#fff;display:none;pointer-events:auto}
-iframe.visible{display:block}
-.splash{position:absolute;inset:0;z-index:40;background:#64748b;display:flex;align-items:center;justify-content:center;flex-direction:column}
-.splash.hide{display:none}
-.splash strong{font-size:20px}
-.splash small{font-size:8px;margin-top:5px}
-.hud{position:absolute;inset:0;z-index:35;pointer-events:none}
-button{border:1px solid #777;border-radius:9px;background:#18181b;color:white;font-weight:bold;cursor:pointer;pointer-events:auto}
-button:active,.active{background:#16a34a!important}
-.top{position:absolute;top:12px;left:5px;right:5px;display:flex;gap:3px}
-.top button{height:27px;flex:1;font-size:7px;padding:0 1px}
-
-.apps{
-position:absolute;
-left:50%;
-bottom:42px;
-transform:translateX(-50%);
-display:none;
-flex-direction:row;
-align-items:center;
-justify-content:center;
-gap:9px;
-width:95%;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050505;color:white;
+ font-family:Arial,sans-serif;overflow:hidden;
 }
-.apps.open{display:flex}
-.apps button{
-width:42px;
-height:42px;
-min-width:42px;
-border-radius:50%;
-border:2px solid #777;
-background-size:cover;
-background-position:center;
-background-repeat:no-repeat;
-font-size:0;
-padding:0;
+#vr{
+ position:fixed;inset:0;
+ display:flex;gap:3px;padding:4px;
 }
-.apps .youtube{
-background-image:url("https://cdn.simpleicons.org/youtube/FF0000");
-background-color:white;
+.eye{
+ position:relative;flex:1;min-width:0;
+ background:#111;border:2px solid #333;
+ border-radius:12px;overflow:hidden;
 }
-.apps .google{
-background-image:url("https://cdn.simpleicons.org/google/4285F4");
-background-color:white;
+iframe{
+ width:100%;height:100%;border:0;
+ background:#fff;
 }
-.apps .tiktok{
-background-image:url("https://cdn.simpleicons.org/tiktok/000000");
-background-color:white;
+#top{
+ position:fixed;top:8px;left:50%;
+ transform:translateX(-50%);
+ display:flex;gap:5px;z-index:20;
+ width:95%;justify-content:center;
 }
-.apps .playstore{
-background-image:url("https://cdn.simpleicons.org/googleplay/34A853");
-background-color:white;
+button{
+ color:white;background:#202020;
+ border:1px solid #666;border-radius:9px;
+ padding:10px 8px;font-size:11px;
+ font-weight:bold;cursor:pointer;
 }
-
-.appsToggle{position:absolute;left:7px;bottom:76px;width:28px;height:28px;font-size:16px}
-.exit{position:absolute;bottom:12px;left:8px;padding:5px 12px;font-size:8px;display:none}
-.exit.visible{display:block}
-.status{position:absolute;bottom:12px;right:8px;background:#111c;padding:5px 8px;border-radius:12px;font-size:7px}
-.keyboard{position:absolute;z-index:38;top:65px;left:50%;transform:translateX(-50%);width:90%;max-width:250px;background:#171717ef;border:1px solid #777;border-radius:12px;padding:5px;display:none;pointer-events:auto}
-.keyboard.visible{display:block}
-.preview{text-align:center;font-size:10px;min-height:17px;overflow:hidden}
-.keyrow{display:flex;justify-content:center;gap:2px;margin:2px 0}
-.keyrow button{flex:1;height:25px;font-size:8px;padding:0}
-.sync{position:absolute;inset:0;z-index:12;display:none;touch-action:none;pointer-events:auto}
-.sync.active{display:block}
-.fallback{position:absolute;top:45px;left:50%;transform:translateX(-50%);z-index:36;display:none;text-align:center;background:#111;padding:5px;border-radius:8px;font-size:7px;pointer-events:auto}
-.fallback.visible{display:block}
-.fallback button{font-size:7px;background:#16a34a;padding:5px}
+button:active{background:#555}
+#side{
+ position:fixed;right:5px;top:50%;
+ transform:translateY(-50%);
+ z-index:30;width:34px;height:48px;
+ font-size:22px;padding:0;
+}
+#apps{
+ position:fixed;bottom:15px;left:50%;
+ transform:translateX(-50%);
+ display:none;align-items:center;
+ justify-content:center;gap:10px;
+ width:95%;z-index:25;
+}
+#apps.open{display:flex}
+#apps button{
+ width:48px;height:48px;min-width:48px;
+ border-radius:50%;padding:7px;
+ background-color:white;background-position:center;
+ background-size:70%;background-repeat:no-repeat;
+ font-size:0;
+}
+.youtube{background-image:url("https://cdn.simpleicons.org/youtube/FF0000")}
+.google{background-image:url("https://cdn.simpleicons.org/google/4285F4")}
+.tiktok{background-image:url("https://cdn.simpleicons.org/tiktok/000000")}
+.playstore{background-image:url("https://cdn.simpleicons.org/googleplay/34A853")}
+#handCursor{
+ position:fixed;z-index:100;
+ width:22px;height:22px;border-radius:50%;
+ border:3px solid #00eaff;
+ background:#00eaff55;
+ pointer-events:none;display:none;
+ transform:translate(-50%,-50%);
+}
+#handCursor.pinching{
+ background:#00ff6688;border-color:#00ff66;
+ transform:translate(-50%,-50%) scale(.8);
+}
+#status{
+ position:fixed;bottom:75px;left:50%;
+ transform:translateX(-50%);
+ z-index:15;background:#111c;
+ border:1px solid #555;border-radius:8px;
+ padding:6px 10px;font-size:11px;
+}
+#cameraPreview{
+ position:fixed;right:8px;bottom:8px;
+ width:100px;height:70px;object-fit:cover;
+ border:2px solid #555;border-radius:8px;
+ z-index:10;display:none;transform:scaleX(-1);
+}
+#keyboard{
+ position:fixed;left:50%;top:50%;
+ transform:translate(-50%,-50%);
+ width:90%;max-width:400px;
+ padding:15px;background:#171717;
+ border:1px solid #555;border-radius:12px;
+ display:none;z-index:40;
+}
+#keyboard input{
+ width:100%;padding:12px;margin-bottom:8px;
+ border-radius:7px;border:0;font-size:16px;
+}
+#keyboard button{margin:3px}
 </style>
 </head>
 
 <body>
-<div id="stage">
 
-<section class="eye">
-<div class="viewport">
-<div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
-<video autoplay muted playsinline id="videoLeft"></video>
-<div class="shared"><iframe class="app"></iframe><div class="sync"></div></div>
-<canvas id="canvasLeft"></canvas>
+<div id="vr">
+ <div class="eye"><iframe id="leftFrame" allow="fullscreen; autoplay"></iframe></div>
+ <div class="eye"><iframe id="rightFrame" allow="fullscreen; autoplay"></iframe></div>
 </div>
-<div class="hud">
-<div class="top">
-<button class="camera">CÁMARA</button>
-<button class="reset">REINICIAR</button>
-<button class="keyboardBtn">TECLADO</button>
-<button class="move">MOVER</button>
-<button class="hands active">MANOS</button>
-</div>
-<button class="appsToggle">&lt;</button>
-<div class="apps">
-<button class="youtube" data-app="youtube" title="YouTube">YOUTUBE</button>
-<button class="google" data-app="google" title="Google">GOOGLE</button>
-<button class="tiktok" data-app="tiktok" title="TikTok">TIKTOK</button>
-<button class="playstore" data-app="playstore" title="Play Store">PLAY STORE</button>
-</div>
-<div class="fallback">¿No carga? <button class="outside">ABRIR FUERA</button></div>
-<button class="exit">SALIR</button>
-<div class="status">CÁMARA APAGADA</div>
-</div>
-<div class="keyboard"><div class="preview"></div><div class="keys"></div></div>
-</section>
 
-<section class="eye">
-<div class="viewport">
-<div class="splash"><strong>Vria 1.0</strong><small>MENÚ DE INICIO</small></div>
-<video autoplay muted playsinline id="videoRight"></video>
-<div class="shared"><iframe class="app"></iframe><div class="sync"></div></div>
-<canvas id="canvasRight"></canvas>
+<div id="top">
+ <button id="cameraBtn">CÁMARA</button>
+ <button id="resetBtn">REINICIAR</button>
+ <button id="keyboardBtn">TECLADO</button>
+ <button id="moveBtn">MOVER</button>
+ <button id="handsBtn">MANOS</button>
 </div>
-<div class="hud">
-<div class="top">
-<button class="camera">CÁMARA</button>
-<button class="reset">REINICIAR</button>
-<button class="keyboardBtn">TECLADO</button>
-<button class="move">MOVER</button>
-<button class="hands active">MANOS</button>
-</div>
-<button class="appsToggle">&lt;</button>
-<div class="apps">
-<button class="youtube" data-app="youtube" title="YouTube">YOUTUBE</button>
-<button class="google" data-app="google" title="Google">GOOGLE</button>
-<button class="tiktok" data-app="tiktok" title="TikTok">TIKTOK</button>
-<button class="playstore" data-app="playstore" title="Play Store">PLAY STORE</button>
-</div>
-<div class="fallback">¿No carga? <button class="outside">ABRIR FUERA</button></div>
-<button class="exit">SALIR</button>
-<div class="status">CÁMARA APAGADA</div>
-</div>
-<div class="keyboard"><div class="preview"></div><div class="keys"></div></div>
-</section>
 
+<button id="side">&lt;</button>
+
+<div id="apps">
+ <button class="youtube" data-app="youtube">YouTube</button>
+ <button class="google" data-app="google">Google</button>
+ <button class="tiktok" data-app="tiktok">TikTok</button>
+ <button class="playstore" data-app="playstore">Play Store</button>
+</div>
+
+<div id="handCursor"></div>
+<div id="status">Manos apagadas</div>
+<video id="cameraPreview" autoplay playsinline muted></video>
+
+<div id="keyboard">
+ <input id="searchInput" placeholder="Escribe una búsqueda...">
+ <button id="searchBtn">BUSCAR</button>
+ <button id="closeKeyboard">CERRAR</button>
 </div>
 
 <script>
-const $=s=>[...document.querySelectorAll(s)];
-const stage=document.getElementById("stage");
-const videos=[$("#videoLeft")[0],$("#videoRight")[0]];
-const canvases=[$("#canvasLeft")[0],$("#canvasRight")[0]];
-const contexts=canvases.map(c=>c.getContext("2d"));
-const frames=$(".app");
-const shared=$(".shared");
-const syncLayers=$(".sync");
-const keyboards=$(".keyboard");
-const previews=$(".preview");
-const statuses=$(".status");
+const leftFrame=document.getElementById("leftFrame");
+const rightFrame=document.getElementById("rightFrame");
+const apps=document.getElementById("apps");
+const side=document.getElementById("side");
+const statusText=document.getElementById("status");
+const cursor=document.getElementById("handCursor");
+const video=document.getElementById("cameraPreview");
 
-let stream=null,model=null,timer=null;
-let handsOn=true,keyboardOn=false,moveOn=false,appOpen=false;
-let appsOn=false,currentApp="",typed="";
-let panX=0,panY=0,zoom=1;
-let lastDistance=null,lastPoint=null;
-let lastTouch=0,pinching=false;
+let currentApp="";
+let cameraRunning=false;
+let handsEnabled=false;
+let moveEnabled=false;
+let handCamera=null;
+let lastPinch=false;
+let lastClick=0;
+let handX=0,handY=0;
 
-const MIN_ZOOM=.4,MAX_ZOOM=2.5;
+function appURL(app,query=""){
+ const q=encodeURIComponent(query);
 
-function status(t){statuses.forEach(x=>x.textContent=t)}
+ if(app==="youtube")
+  return "https://www.youtube.com/results?search_query="+q;
+ if(app==="google")
+  return "https://www.google.com/search?igu=1&q="+q;
+ if(app==="tiktok")
+  return "https://www.tiktok.com/search?q="+q;
+ if(app==="playstore")
+  return "https://play.google.com/store/search?q="+q+"&c=apps";
 
-function update(){
-$(".camera").forEach(x=>x.classList.toggle("active",!!stream));
-$(".hands").forEach(x=>x.classList.toggle("active",handsOn));
-$(".keyboardBtn").forEach(x=>x.classList.toggle("active",keyboardOn));
-$(".move").forEach(x=>x.classList.toggle("active",moveOn));
-keyboards.forEach(x=>x.classList.toggle("visible",keyboardOn));
-frames.forEach(x=>x.classList.toggle("visible",appOpen));
-$(".exit").forEach(x=>x.classList.toggle("visible",appOpen));
-$(".fallback").forEach(x=>x.classList.toggle("visible",appOpen));
-$(".apps").forEach(x=>x.classList.toggle("open",appsOn));
-$(".appsToggle").forEach(x=>x.textContent=appsOn?">":"<");
-syncLayers.forEach(x=>x.classList.toggle("active",appOpen&&moveOn));
-}
-
-function transform(){
-const value=`translate(${panX}px,${panY}px) scale(${zoom})`;
-shared.forEach(x=>x.style.transform=value);
-}
-
-function resetTransform(){
-panX=0;panY=0;zoom=1;
-lastDistance=null;lastPoint=null;
-transform();
-}
-
-function syncText(){previews.forEach(x=>x.textContent=typed)}
-
-function embedURL(app){
-const q=encodeURIComponent(typed.trim());
-if(app==="youtube")return q?`https://www.youtube-nocookie.com/embed?listType=search&list=${q}`:"https://www.youtube.com/embed";
-if(app==="google")return `https://www.google.com/search?igu=1&q=${q}`;
-if(app==="tiktok")return "https://www.tiktok.com/embed";
-if(app==="playstore")return `https://play.google.com/store/search?q=${q}&c=apps`;
-return "about:blank";
-}
-
-function externalURL(){
-const q=encodeURIComponent(typed.trim());
-if(currentApp==="youtube")return `https://m.youtube.com/results?search_query=${q}`;
-if(currentApp==="google")return `https://www.google.com/search?q=${q}`;
-if(currentApp==="tiktok")return `https://www.tiktok.com/search?q=${q}`;
-return `https://play.google.com/store/search?q=${q}&c=apps`;
+ return "about:blank";
 }
 
 function openApp(app){
-currentApp=app;
-appOpen=true;
-moveOn=false;
-resetTransform();
-frames.forEach(f=>f.src=embedURL(app));
-update();
+ currentApp=app;
+ const url=appURL(app,app==="youtube"?"videos populares":
+  app==="tiktok"?"videos":"");
+
+ leftFrame.src=url;
+ rightFrame.src=url;
+ apps.classList.remove("open");
+ side.textContent=">";
 }
 
-function closeApp(){
-appOpen=false;
-currentApp="";
-moveOn=false;
-frames.forEach(f=>f.src="about:blank");
-resetTransform();
-update();
-}
-
-function outside(){
-if(currentApp)window.open(externalURL(),"_blank");
-}
-
-function toggleApps(){
-appsOn=!appsOn;
-update();
-}
-
-$(".appsToggle").forEach(b=>b.onclick=toggleApps);
-$(".apps button").forEach(b=>b.onclick=()=>openApp(b.dataset.app));
-$(".exit").forEach(b=>b.onclick=closeApp);
-$(".outside").forEach(b=>b.onclick=outside);
-$(".camera").forEach(b=>b.onclick=toggleCamera);
-
-$(".reset").forEach(b=>b.onclick=()=>{
-stage.classList.toggle("flipped");
-typed="";
-syncText();
-closeApp();
+document.querySelectorAll("[data-app]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  openApp(button.dataset.app);
+ });
 });
 
-$(".keyboardBtn").forEach(b=>b.onclick=()=>{
-keyboardOn=!keyboardOn;
-update();
+side.addEventListener("click",()=>{
+ apps.classList.toggle("open");
+ side.textContent=apps.classList.contains("open")?"<":">";
 });
 
-$(".move").forEach(b=>b.onclick=()=>{
-moveOn=!moveOn;
-lastPoint=null;
-lastDistance=null;
-update();
-});
-
-$(".hands").forEach(b=>b.onclick=()=>{
-handsOn=!handsOn;
-if(!handsOn)clearCanvas();
-update();
-});
-
-function buildKeyboard(){
-const rows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
-$(".keys").forEach(container=>{
-container.innerHTML="";
-rows.forEach(row=>{
-const line=document.createElement("div");
-line.className="keyrow";
-[...row].forEach(letter=>{
-const b=document.createElement("button");
-b.textContent=letter;
-b.onclick=()=>{typed+=letter;syncText()};
-line.appendChild(b);
-});
-container.appendChild(line);
-});
-
-const line=document.createElement("div");
-line.className="keyrow";
-[["ESPACIO"," "],["BORRAR","back"],["BUSCAR","search"]].forEach(([label,action])=>{
-const b=document.createElement("button");
-b.textContent=label;
-b.onclick=()=>{
-if(action===" ")typed+=" ";
-else if(action==="back")typed=typed.slice(0,-1);
-else{
-if(currentApp)openApp(currentApp);
-else openApp("google");
-}
-syncText();
+document.getElementById("resetBtn").onclick=()=>{
+ leftFrame.src="about:blank";
+ rightFrame.src="about:blank";
+ currentApp="";
 };
-line.appendChild(b);
-});
-container.appendChild(line);
-});
-}
 
-function clearCanvas(){
-contexts.forEach((ctx,i)=>{
-ctx.clearRect(0,0,canvases[i].width,canvases[i].height);
-});
-}
-
-function resize(){
-canvases.forEach(c=>{
-c.width=c.clientWidth;
-c.height=c.clientHeight;
-});
-}
-
-window.addEventListener("resize",resize);
-
-async function toggleCamera(){
-if(stream){
-stream.getTracks().forEach(t=>t.stop());
-stream=null;
-videos.forEach(v=>v.srcObject=null);
-stopTracking();
-clearCanvas();
-update();
-status("CÁMARA APAGADA");
-return;
-}
-try{
-if(!navigator.mediaDevices?.getUserMedia)throw new Error("Cámara no disponible");
-stream=await navigator.mediaDevices.getUserMedia({
-video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},
-audio:false
-});
-videos.forEach(v=>{
-v.srcObject=stream;
-v.play().catch(()=>{});
-});
-await initHands();
-update();
-if(model){status("MANOS: BUSCANDO");startTracking()}
-else status("SENSOR NO DISPONIBLE");
-}catch(e){
-stream=null;
-update();
-status("ERROR DE CÁMARA");
-alert("No se pudo activar la cámara. Revisa los permisos.");
-}
-}
-
-async function initHands(){
-if(model)return;
-if(typeof Hands!=="function"){
-status("ERROR AL CARGAR SENSOR");
-return;
-}
-try{
-model=new Hands({
-locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
-});
-model.setOptions({
-maxNumHands:2,
-modelComplexity:1,
-minDetectionConfidence:.6,
-minTrackingConfidence:.6
-});
-model.onResults(results=>{
-if(!handsOn||!stream){clearCanvas();return}
-const list=results.multiHandLandmarks||[];
-drawHands(list);
-handleHands(list);
-status(list.length?"MANOS: DETECTADAS":"MANOS: BUSCANDO");
-});
-}catch(e){
-model=null;
-status("ERROR DEL SENSOR");
-}
-}
-
-function startTracking(){
-stopTracking();
-const tick=async()=>{
-if(!stream)return;
-if(handsOn&&model&&videos[0].readyState>=2){
-try{await model.send({image:videos[0]})}
-catch(e){status("ERROR DE SEGUIMIENTO")}
-}
-timer=setTimeout(tick,50);
+document.getElementById("keyboardBtn").onclick=()=>{
+ const keyboard=document.getElementById("keyboard");
+ keyboard.style.display=keyboard.style.display==="block"?"none":"block";
 };
-tick();
-}
 
-function stopTracking(){
-if(timer)clearTimeout(timer);
-timer=null;
-}
-
-function isPinching(hand){
-return Math.hypot(hand[4].x-hand[8].x,hand[4].y-hand[8].y)<.045;
-}
-
-function mapPoint(p){
-const r=canvases[0].getBoundingClientRect();
-const v=videos[0];
-const w=v.videoWidth||r.width;
-const h=v.videoHeight||r.height;
-const scale=Math.max(r.width/w,r.height/h);
-return{
-x:r.left+(r.width-w*scale)/2+(1-p.x)*w*scale,
-y:r.top+(r.height-h*scale)/2+p.y*h*scale
+document.getElementById("closeKeyboard").onclick=()=>{
+ document.getElementById("keyboard").style.display="none";
 };
+
+document.getElementById("searchBtn").onclick=()=>{
+ const query=document.getElementById("searchInput").value.trim();
+ if(query){
+  if(!currentApp)currentApp="google";
+  const url=appURL(currentApp,query);
+  leftFrame.src=url;
+  rightFrame.src=url;
+ }
+};
+
+document.getElementById("moveBtn").onclick=()=>{
+ moveEnabled=!moveEnabled;
+ document.getElementById("moveBtn").style.background=
+  moveEnabled?"#087b42":"#202020";
+ statusText.textContent=moveEnabled?
+  "MOVER activado: apunta con el dedo":
+  "MOVER desactivado";
+};
+
+document.getElementById("handsBtn").onclick=()=>{
+ handsEnabled=!handsEnabled;
+ cursor.style.display=handsEnabled?"block":"none";
+ statusText.textContent=handsEnabled?
+  "Manos activadas":"Manos apagadas";
+ if(handsEnabled)startHands();
+};
+
+document.getElementById("cameraBtn").onclick=async()=>{
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480}},
+   audio:false
+  });
+  video.srcObject=stream;
+  video.style.display="block";
+  cameraRunning=true;
+  statusText.textContent="Cámara trasera activada";
+ }catch(error){
+  statusText.textContent="No se pudo activar la cámara";
+ }
+};
+
+function clickVriaAt(x,y){
+ const element=document.elementFromPoint(x,y);
+ if(!element)return;
+
+ const button=element.closest("button");
+ if(button && button!==cursor){
+  button.click();
+ }
 }
 
-function drawHands(list){
-contexts.forEach((ctx,i)=>{
-const c=canvases[i];
-ctx.clearRect(0,0,c.width,c.height);
-list.forEach(hand=>{
-ctx.strokeStyle="#22c55e";
-ctx.lineWidth=2;
-const r=c.getBoundingClientRect();
-const v=videos[i];
-const w=v.videoWidth||r.width;
-const h=v.videoHeight||r.height;
-const s=Math.max(r.width/w,r.height/h);
-const points=hand.map(p=>({
-x:(r.width-w*s)/2+(1-p.x)*w*s,
-y:(r.height-h*s)/2+p.y*h*s
-}));
-const lines=[
-[0,1],[1,2],[2,3],[3,4],
-[0,5],[5,6],[6,7],[7,8],
-[5,9],[9,10],[10,11],[11,12],
-[9,13],[13,14],[14,15],[15,16],
-[13,17],[17,18],[18,19],[19,20],[0,17]
-];
-lines.forEach(([a,b])=>{
-ctx.beginPath();
-ctx.moveTo(points[a].x,points[a].y);
-ctx.lineTo(points[b].x,points[b].y);
-ctx.stroke();
-});
-points.forEach((p,j)=>{
-ctx.fillStyle=j===8?"#fde047":"#fff";
-ctx.beginPath();
-ctx.arc(p.x,p.y,j===8?5:3,0,Math.PI*2);
-ctx.fill();
-});
-const p=points[8];
-ctx.beginPath();
-ctx.arc(p.x,p.y,10,0,Math.PI*2);
-ctx.strokeStyle=isPinching(hand)?"#facc15":"#38bdf8";
-ctx.lineWidth=3;
-ctx.stroke();
-});
-});
+function handleHand(results){
+ if(!handsEnabled)return;
+
+ const landmarks=results.multiHandLandmarks;
+ if(!landmarks||!landmarks.length){
+  cursor.style.display="none";
+  lastPinch=false;
+  return;
+ }
+
+ cursor.style.display="block";
+ const hand=landmarks[0];
+ const index=hand[8];
+ const thumb=hand[4];
+
+ handX=(1-index.x)*window.innerWidth;
+ handY=index.y*window.innerHeight;
+
+ cursor.style.left=handX+"px";
+ cursor.style.top=handY+"px";
+
+ const dx=index.x-thumb.x;
+ const dy=index.y-thumb.y;
+ const pinch=Math.sqrt(dx*dx+dy*dy)<0.055;
+
+ cursor.classList.toggle("pinching",pinch);
+
+ if(pinch && !lastPinch && Date.now()-lastClick>450){
+  lastClick=Date.now();
+
+  // Los botones de la interfaz Vria se pueden pulsar con la mano.
+  clickVriaAt(handX,handY);
+
+  // En MOVER, el cursor se coloca sobre el contenido de la app.
+  // El navegador no permite enviar clics sintéticos a iframes
+  // externos que pertenecen a otros dominios.
+ }
+ lastPinch=pinch;
 }
 
-function handleHands(list){
-if(!list.length){
-lastDistance=null;lastPoint=null;pinching=false;
-return;
-}
-const point=mapPoint(list[0][8]);
-const pinch=isPinching(list[0]);
+let hands=null;
 
-if(list.length>=2&&moveOn){
-const distance=Math.hypot(
-list[0][8].x-list[1][8].x,
-list[0][8].y-list[1][8].y
-);
-if(lastDistance!==null){
-zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,zoom+(distance-lastDistance)*3.5));
-transform();
-}
-lastDistance=distance;
-}else lastDistance=null;
+function startHands(){
+ if(handCamera)return;
 
-if(moveOn&&!pinch&&lastPoint){
-const dx=point.x-lastPoint.x;
-const dy=point.y-lastPoint.y;
-if(Math.hypot(dx,dy)<90){
-panX+=dx;panY+=dy;transform();
-}
-}
+ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  statusText.textContent="Cámara no disponible";
+  return;
+ }
 
-if(!moveOn&&pinch&&!pinching){
-touchButton(point.x,point.y);
-}
+ hands=new Hands({
+  locateFile:(file)=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
+ });
 
-pinching=pinch;
-lastPoint=point;
-}
+ hands.setOptions({
+  maxNumHands:2,
+  modelComplexity:1,
+  minDetectionConfidence:0.65,
+  minTrackingConfidence:0.65
+ });
 
-function touchButton(x,y){
-const now=performance.now();
-if(now-lastTouch<450)return;
-for(const el of $("button")){
-if(el.offsetParent===null)continue;
-const r=el.getBoundingClientRect();
-if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-lastTouch=now;
-el.click();
-return;
-}
-}
-}
+ hands.onResults(handleHand);
 
-syncLayers.forEach(layer=>{
-let dragging=false,sx=0,sy=0;
-layer.addEventListener("pointerdown",e=>{
-if(!moveOn)return;
-dragging=true;
-sx=e.clientX-panX;
-sy=e.clientY-panY;
-layer.setPointerCapture(e.pointerId);
-});
-layer.addEventListener("pointermove",e=>{
-if(!dragging)return;
-panX=Math.max(-500,Math.min(500,e.clientX-sx));
-panY=Math.max(-500,Math.min(500,e.clientY-sy));
-transform();
-});
-layer.addEventListener("pointerup",()=>dragging=false);
-layer.addEventListener("pointercancel",()=>dragging=false);
-});
+ handCamera=new Camera(video,{
+  onFrame:async()=>{
+   if(handsEnabled && video.readyState>=2){
+    await hands.send({image:video});
+   }
+  },
+  width:640,
+  height:480
+ });
 
-buildKeyboard();
-resize();
-syncText();
-update();
-
-setTimeout(()=>{
-$(".splash").forEach(s=>s.classList.add("hide"));
-},2500);
+ handCamera.start().catch(()=>{
+  statusText.textContent="Permite el acceso a la cámara";
+ });
+}
 </script>
 </body>
 </html>
