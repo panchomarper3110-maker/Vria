@@ -2,100 +2,103 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Vria VR</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vria VR Master 3D</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#030303;color:white;
+ margin:0;background:#020202;color:white;
  font-family:Arial,sans-serif;overflow:hidden;
  touch-action:manipulation;
 }
 #vr{
  width:100vw;height:100dvh;
  display:flex;align-items:center;justify-content:center;
- gap:7px;padding:7px;
+ gap:7px;padding:3px;
 }
 .eye{
- position:relative;flex:1;min-width:0;height:75%;
- max-width:50%;overflow:hidden;
- border:4px solid #303030;
- border-radius:50% / 25%;
+ position:relative;flex:1;min-width:0;
+ height:99%;max-width:50%;
+ overflow:hidden;border:4px solid #353535;
+ border-radius:50% / 50%;
  background:#080808;
- box-shadow:0 0 18px #000;
+ box-shadow:0 0 20px #000;
 }
-.screen{
- position:absolute;inset:0;
- background:#090909;overflow:hidden;
-}
-.screen iframe{
- width:100%;height:100%;border:0;
- background:#111;
-}
+.screen{position:absolute;inset:0;overflow:hidden;background:#090909}
+.screen iframe{width:100%;height:100%;border:0;background:#111}
+
 .eyeToggle{
- position:absolute;z-index:30;
- width:34px;height:34px;border-radius:50%;
- background:#222;color:white;border:1px solid #666;
- font-size:21px;
+ position:absolute;z-index:40;
+ width:48px;height:48px;
+ border-radius:50%;
+ background:#00a9d6;color:white;
+ border:3px solid white;
+ font-size:30px;font-weight:bold;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 0 12px #00d9ff,0 0 25px #007da5;
+ cursor:pointer;
 }
-.topToggle{top:9px;left:9px}
-.appToggle{bottom:10px;left:9px}
+.topToggle{top:12px;left:12px}
+.appToggle{bottom:12px;left:12px}
+
 .topMenu,.apps{
- position:absolute;z-index:25;
+ position:absolute;z-index:30;
  left:8px;right:8px;
- display:none;background:#151515ed;
- border:1px solid #444;border-radius:15px;
- padding:7px;gap:6px;
+ display:none;background:#101820ed;
+ border:2px solid #00a9d6;
+ border-radius:16px;padding:7px;gap:6px;
 }
-.topMenu{
- top:50px;grid-template-columns:repeat(3,1fr);
-}
-.apps{
- bottom:52px;grid-template-columns:repeat(4,1fr);
-}
+.topMenu{top:65px;grid-template-columns:repeat(3,1fr)}
+.apps{bottom:70px;grid-template-columns:repeat(4,1fr)}
 .topMenu.open,.apps.open{display:grid}
+
 .control{
- padding:10px 2px;background:#292929;
- color:white;border:1px solid #555;
- border-radius:12px;font-size:clamp(8px,1.5vw,12px);
+ padding:10px 2px;background:#292929;color:white;
+ border:1px solid #777;border-radius:12px;
+ font-size:clamp(8px,1.5vw,12px);
 }
-.control.active{background:#075b80;border-color:#00cfff}
+.control.active{background:#006c91;border-color:#00eaff}
+
 .app{
- width:100%;aspect-ratio:1;
- border-radius:50%;border:1px solid #555;
- background:#252525;color:white;
+ width:100%;aspect-ratio:1;border-radius:50%;
+ border:2px solid #777;background:#252525;color:white;
  display:flex;flex-direction:column;
  align-items:center;justify-content:center;
  gap:3px;font-size:clamp(8px,1.3vw,11px);
 }
 .app img{width:55%;height:55%;object-fit:contain}
-#cursor{
- position:fixed;z-index:1000;
- width:17px;height:17px;border:2px solid #00eaff;
- border-radius:50%;pointer-events:none;
- transform:translate(-50%,-50%);display:none;
-}
-#line{
- position:fixed;z-index:999;height:4px;width:90px;
- background:#00eaff;border-radius:5px;
- transform-origin:left center;pointer-events:none;
- display:none;box-shadow:0 0 9px #00eaff;
-}
+
 #cameraVideo{
  position:fixed;left:-10px;top:-10px;
- width:2px;height:2px;opacity:0;
- pointer-events:none;
+ width:2px;height:2px;opacity:0;pointer-events:none;
+}
+#hand3D{
+ position:fixed;inset:0;width:100%;height:100%;
+ z-index:90;pointer-events:none;
+}
+#cursor{
+ position:fixed;z-index:100;
+ width:18px;height:18px;border:3px solid #00eaff;
+ border-radius:50%;pointer-events:none;
+ transform:translate(-50%,-50%);display:none;
+ box-shadow:0 0 12px #00eaff;
+}
+#line{
+ position:fixed;z-index:99;height:5px;width:90px;
+ background:#00eaff;border-radius:5px;
+ transform-origin:left center;pointer-events:none;
+ display:none;box-shadow:0 0 12px #00eaff;
 }
 #status{
  position:fixed;bottom:4px;left:50%;
  transform:translateX(-50%);
- background:#111c;color:#aaa;
- padding:5px 10px;border-radius:20px;
- font-size:10px;z-index:100;
+ background:#111d;color:#ddd;
+ padding:6px 12px;border-radius:20px;
+ font-size:11px;z-index:110;white-space:nowrap;
 }
 #keyboard{
  display:none;position:fixed;z-index:200;
@@ -120,65 +123,50 @@ body{
 
 <div id="vr">
 
- <section class="eye">
-  <div class="screen"><iframe id="leftFrame" allow="fullscreen"></iframe></div>
-  <button class="eyeToggle topToggle" data-toggle="top">&gt;</button>
-  <div class="topMenu">
-   <button class="control" data-action="camera">CÁMARA</button>
-   <button class="control" data-action="restart">REINICIAR</button>
-   <button class="control" data-action="keyboard">TECLADO</button>
-   <button class="control" data-action="move">MOVER</button>
-   <button class="control" data-action="hands">MANOS</button>
-   <button class="control" data-action="line">LÍNEA</button>
-  </div>
-  <button class="eyeToggle appToggle" data-toggle="apps">&gt;</button>
-  <div class="apps">
-   <button class="app" data-app="youtube">
-    <img src="https://www.youtube.com/s/desktop/7e4c6f8b/img/favicon_144x144.png">YouTube
-   </button>
-   <button class="app" data-app="google">
-    <img src="https://www.google.com/favicon.ico">Google
-   </button>
-   <button class="app" data-app="tiktok">
-    <img src="https://www.tiktok.com/favicon.ico">TikTok
-   </button>
-   <button class="app" data-app="playstore">
-    <img src="https://play.google.com/favicon.ico">Play Store
-   </button>
-  </div>
- </section>
+<section class="eye">
+ <div class="screen"><iframe id="leftFrame" allow="fullscreen"></iframe></div>
+ <button class="eyeToggle topToggle" data-toggle="top">&gt;</button>
+ <div class="topMenu">
+  <button class="control" data-action="camera">CÁMARA</button>
+  <button class="control" data-action="restart">REINICIAR</button>
+  <button class="control" data-action="keyboard">TECLADO</button>
+  <button class="control" data-action="move">MOVER</button>
+  <button class="control" data-action="hands">MANOS</button>
+  <button class="control" data-action="line">LÍNEA</button>
+ </div>
+ <button class="eyeToggle appToggle" data-toggle="apps">&gt;</button>
+ <div class="apps">
+  <button class="app" data-app="youtube"><img src="https://www.youtube.com/favicon.ico">YouTube</button>
+  <button class="app" data-app="google"><img src="https://www.google.com/favicon.ico">Google</button>
+  <button class="app" data-app="tiktok"><img src="https://www.tiktok.com/favicon.ico">TikTok</button>
+  <button class="app" data-app="playstore"><img src="https://play.google.com/favicon.ico">Play Store</button>
+ </div>
+</section>
 
- <section class="eye">
-  <div class="screen"><iframe id="rightFrame" allow="fullscreen"></iframe></div>
-  <button class="eyeToggle topToggle" data-toggle="top">&gt;</button>
-  <div class="topMenu">
-   <button class="control" data-action="camera">CÁMARA</button>
-   <button class="control" data-action="restart">REINICIAR</button>
-   <button class="control" data-action="keyboard">TECLADO</button>
-   <button class="control" data-action="move">MOVER</button>
-   <button class="control" data-action="hands">MANOS</button>
-   <button class="control" data-action="line">LÍNEA</button>
-  </div>
-  <button class="eyeToggle appToggle" data-toggle="apps">&gt;</button>
-  <div class="apps">
-   <button class="app" data-app="youtube">
-    <img src="https://www.youtube.com/s/desktop/7e4c6f8b/img/favicon_144x144.png">YouTube
-   </button>
-   <button class="app" data-app="google">
-    <img src="https://www.google.com/favicon.ico">Google
-   </button>
-   <button class="app" data-app="tiktok">
-    <img src="https://www.tiktok.com/favicon.ico">TikTok
-   </button>
-   <button class="app" data-app="playstore">
-    <img src="https://play.google.com/favicon.ico">Play Store
-   </button>
-  </div>
- </section>
+<section class="eye">
+ <div class="screen"><iframe id="rightFrame" allow="fullscreen"></iframe></div>
+ <button class="eyeToggle topToggle" data-toggle="top">&gt;</button>
+ <div class="topMenu">
+  <button class="control" data-action="camera">CÁMARA</button>
+  <button class="control" data-action="restart">REINICIAR</button>
+  <button class="control" data-action="keyboard">TECLADO</button>
+  <button class="control" data-action="move">MOVER</button>
+  <button class="control" data-action="hands">MANOS</button>
+  <button class="control" data-action="line">LÍNEA</button>
+ </div>
+ <button class="eyeToggle appToggle" data-toggle="apps">&gt;</button>
+ <div class="apps">
+  <button class="app" data-app="youtube"><img src="https://www.youtube.com/favicon.ico">YouTube</button>
+  <button class="app" data-app="google"><img src="https://www.google.com/favicon.ico">Google</button>
+  <button class="app" data-app="tiktok"><img src="https://www.tiktok.com/favicon.ico">TikTok</button>
+  <button class="app" data-app="playstore"><img src="https://play.google.com/favicon.ico">Play Store</button>
+ </div>
+</section>
 
 </div>
 
 <video id="cameraVideo" autoplay playsinline muted></video>
+<canvas id="hand3D"></canvas>
 <div id="cursor"></div>
 <div id="line"></div>
 
@@ -188,26 +176,23 @@ body{
  <button id="closeKeyboard">CERRAR</button>
 </div>
 
-<div id="status">VRIA VR LISTO</div>
+<div id="status">VRIA VR | FPS: --</div>
 
 <script>
 const video=document.getElementById("cameraVideo");
+const canvas=document.getElementById("hand3D");
 const cursor=document.getElementById("cursor");
 const line=document.getElementById("line");
 const statusBox=document.getElementById("status");
 const leftFrame=document.getElementById("leftFrame");
 const rightFrame=document.getElementById("rightFrame");
 
-let stream=null;
-let hands=null;
-let handCamera=null;
-let handsEnabled=false;
-let lineEnabled=false;
-let moveEnabled=false;
-let cameraEnabled=false;
-let pinching=false;
-let lastPinch=0;
-let lastX=0,lastY=0;
+let stream=null,hands=null;
+let handsEnabled=false,lineEnabled=false;
+let moveEnabled=false,cameraEnabled=false;
+let pinching=false,lastPinch=0,lastX=0,lastY=0;
+let processing=false,lastSend=0;
+let frames=0,fpsTime=performance.now();
 
 const urls={
  youtube:"https://www.youtube.com/",
@@ -218,6 +203,139 @@ const urls={
 
 function say(t){statusBox.textContent=t}
 
+/* THREE.JS: ESCENA 3D */
+const renderer=new THREE.WebGLRenderer({
+ canvas,alpha:true,antialias:true,
+ powerPreference:"low-power"
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.setSize(innerWidth,innerHeight);
+
+const scene=new THREE.Scene();
+const camera=new THREE.OrthographicCamera(
+ -innerWidth/2,innerWidth/2,
+ innerHeight/2,-innerHeight/2,
+ .1,2000
+);
+camera.position.z=800;
+
+scene.add(new THREE.AmbientLight(0xffffff,1.5));
+
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(-200,300,500);
+scene.add(light);
+
+const handGroup=new THREE.Group();
+scene.add(handGroup);
+
+const bones=[
+ [0,1],[1,2],[2,3],[3,4],
+ [0,5],[5,6],[6,7],[7,8],
+ [5,9],[9,10],[10,11],[11,12],
+ [9,13],[13,14],[14,15],[15,16],
+ [13,17],[17,18],[18,19],[19,20],
+ [0,17]
+];
+
+const outerMaterial=new THREE.MeshStandardMaterial({
+ color:0x858b94,roughness:.72,metalness:.25
+});
+const innerMaterial=new THREE.MeshStandardMaterial({
+ color:0x00cfff,emissive:0x007b99,
+ emissiveIntensity:1.3,roughness:.35
+});
+const jointMaterial=new THREE.MeshStandardMaterial({
+ color:0xc5cbd1,metalness:.35,roughness:.4
+});
+
+const palm=new THREE.Mesh(
+ new THREE.SphereGeometry(1,16,12),outerMaterial
+);
+handGroup.add(palm);
+
+const parts=[];
+
+function makeBone(radius,material){
+ const mesh=new THREE.Mesh(
+  new THREE.CylinderGeometry(radius,radius,1,8),material
+ );
+ handGroup.add(mesh);
+ return mesh;
+}
+
+bones.forEach(()=>{
+ parts.push({
+  glove:makeBone(8,outerMaterial),
+  skeleton:makeBone(2,innerMaterial)
+ });
+});
+
+const joints=[];
+for(let i=0;i<21;i++){
+ const joint=new THREE.Mesh(
+  new THREE.SphereGeometry(i===0?8:5,10,8),
+  jointMaterial
+ );
+ handGroup.add(joint);
+ joints.push(joint);
+}
+
+function setSegment(mesh,a,b){
+ const direction=new THREE.Vector3().subVectors(b,a);
+ const length=direction.length();
+ mesh.position.copy(a).add(b).multiplyScalar(.5);
+ mesh.scale.set(1,length,1);
+ mesh.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0),direction.normalize()
+ );
+}
+
+function hideHand(){
+ handGroup.visible=false;
+}
+
+function updateHand3D(lm){
+ const pts=lm.map(p=>new THREE.Vector3(
+  (1-p.x)*innerWidth-innerWidth/2,
+  innerHeight/2-p.y*innerHeight,
+  THREE.MathUtils.clamp(-p.z*180,-100,100)
+ ));
+
+ handGroup.visible=true;
+
+ const center=new THREE.Vector3();
+ [0,5,9,13,17].forEach(i=>center.add(pts[i]));
+ center.multiplyScalar(.2);
+ palm.position.copy(center);
+ palm.scale.set(28,39,12);
+
+ bones.forEach(([a,b],i)=>{
+  setSegment(parts[i].glove,pts[a],pts[b]);
+  setSegment(parts[i].skeleton,pts[a],pts[b]);
+ });
+
+ joints.forEach((joint,i)=>{
+  joint.position.copy(pts[i]);
+ });
+}
+
+function resize(){
+ renderer.setSize(innerWidth,innerHeight);
+ camera.left=-innerWidth/2;
+ camera.right=innerWidth/2;
+ camera.top=innerHeight/2;
+ camera.bottom=-innerHeight/2;
+ camera.updateProjectionMatrix();
+}
+window.addEventListener("resize",resize);
+
+function render3D(){
+ requestAnimationFrame(render3D);
+ renderer.render(scene,camera);
+}
+render3D();
+
+/* MENÚS */
 function toggleMenu(type){
  const selector=type==="top"?".topMenu":".apps";
  const menus=document.querySelectorAll(selector);
@@ -239,27 +357,26 @@ function openApp(app){
  rightFrame.src=url;
  say("ABRIENDO "+app.toUpperCase());
 }
-
 document.querySelectorAll("[data-app]").forEach(b=>{
  b.addEventListener("click",()=>openApp(b.dataset.app));
 });
 
+/* CÁMARA Y MEDIAPIPE */
 async function startCamera(){
  if(stream)return true;
- if(!navigator.mediaDevices?.getUserMedia){
-  say("CÁMARA NO DISPONIBLE");
-  return false;
- }
  try{
   stream=await navigator.mediaDevices.getUserMedia({
    audio:false,
    video:{
     facingMode:{ideal:"environment"},
-    width:{ideal:640},height:{ideal:480}
+    width:{ideal:640},
+    height:{ideal:480},
+    frameRate:{ideal:30,max:30}
    }
   });
   video.srcObject=stream;
   await video.play();
+
   if(!hands){
    hands=new Hands({
     locateFile:file=>
@@ -267,104 +384,96 @@ async function startCamera(){
    });
    hands.setOptions({
     maxNumHands:1,
-    modelComplexity:1,
-    minDetectionConfidence:.65,
-    minTrackingConfidence:.65
+    modelComplexity:0,
+    minDetectionConfidence:.6,
+    minTrackingConfidence:.6
    });
    hands.onResults(handleHand);
   }
-  if(!handCamera){
-   handCamera=new Camera(video,{
-    onFrame:async()=>{
-     if(handsEnabled && video.readyState>=2){
-      await hands.send({image:video});
-     }
-    },
-    width:640,height:480
-   });
-   handCamera.start();
-  }
+
+  requestAnimationFrame(handLoop);
   say("CÁMARA ACTIVADA");
   return true;
  }catch(e){
-  say("PERMITE EL ACCESO A LA CÁMARA");
   stream=null;
+  say("PERMITE EL ACCESO A LA CÁMARA");
   return false;
  }
 }
 
+async function handLoop(time){
+ if(!stream)return;
+ requestAnimationFrame(handLoop);
+ if(!handsEnabled||processing||video.readyState<2)return;
+ if(time-lastSend<33)return;
+
+ lastSend=time;
+ processing=true;
+ try{await hands.send({image:video})}
+ catch(e){}
+ processing=false;
+}
+
+/* MANO 3D Y PELLIZCO */
 function handleHand(results){
  const hand=results.multiHandLandmarks?.[0];
+
  if(!hand){
+  hideHand();
   cursor.style.display="none";
   line.style.display="none";
   pinching=false;
   return;
  }
 
- const tip=hand[8];
- const thumb=hand[4];
+ updateHand3D(hand);
 
- const x=(1-tip.x)*window.innerWidth;
- const y=tip.y*window.innerHeight;
+ const tip=hand[8],thumb=hand[4];
+ const x=(1-tip.x)*innerWidth;
+ const y=tip.y*innerHeight;
 
  cursor.style.display="block";
  cursor.style.left=x+"px";
  cursor.style.top=y+"px";
 
  if(lineEnabled){
-  const dx=x-lastX;
-  const dy=y-lastY;
-  const length=90;
+  const dx=x-lastX,dy=y-lastY;
   const angle=Math.atan2(dy,dx);
+  const length=90;
   line.style.display="block";
   line.style.left=(x-length*Math.cos(angle))+"px";
   line.style.top=(y-length*Math.sin(angle))+"px";
   line.style.width=length+"px";
   line.style.transform="rotate("+angle+"rad)";
- }else{
-  line.style.display="none";
- }
+ }else line.style.display="none";
 
  lastX=x;lastY=y;
 
- const distance=Math.hypot(
-  thumb.x-tip.x,thumb.y-tip.y
- );
+ const distance=Math.hypot(thumb.x-tip.x,thumb.y-tip.y);
  const now=Date.now();
 
- if(distance<.045 && !pinching && now-lastPinch>450){
+ if(distance<.045&&!pinching&&now-lastPinch>450){
   pinching=true;
   lastPinch=now;
   pressAt(x,y);
  }
  if(distance>.075)pinching=false;
+
+ frames++;
+ if(now-fpsTime>=1000){
+  statusBox.textContent="VRIA VR | FPS: "+frames;
+  frames=0;
+  fpsTime=now;
+ }
 }
 
 function pressAt(x,y){
  const target=document.elementFromPoint(x,y);
- if(!target)return;
-
- const button=target.closest("button");
- if(button){
-  button.click();
- }
+ const button=target?.closest("button");
+ if(button)button.click();
 }
 
-async function toggleHands(){
- handsEnabled=!handsEnabled;
- if(handsEnabled){
-  const ok=await startCamera();
-  if(!ok){handsEnabled=false;return;}
-  say("MANOS ACTIVADAS");
- }else{
-  say("MANOS DESACTIVADAS");
-  cursor.style.display="none";
-  line.style.display="none";
- }
- syncControls("hands");
-}
-
+/* CONTROLES */
 function syncControls(action){
  document.querySelectorAll('[data-action="'+action+'"]').forEach(b=>{
   b.classList.toggle("active",
@@ -373,6 +482,21 @@ function syncControls(action){
    action==="move"?moveEnabled:cameraEnabled
   );
  });
+}
+
+async function toggleHands(){
+ handsEnabled=!handsEnabled;
+ if(handsEnabled){
+  const ok=await startCamera();
+  if(!ok){handsEnabled=false;syncControls("hands");return}
+  say("GUANTES 3D ACTIVADOS");
+ }else{
+  say("MANOS DESACTIVADAS");
+  hideHand();
+  cursor.style.display="none";
+  line.style.display="none";
+ }
+ syncControls("hands");
 }
 
 document.querySelectorAll("[data-action]").forEach(button=>{
@@ -426,10 +550,6 @@ document.getElementById("searchButton").onclick=()=>{
 document.getElementById("closeKeyboard").onclick=()=>{
  document.getElementById("keyboard").classList.remove("open");
 };
-
-window.addEventListener("beforeunload",()=>{
- if(stream)stream.getTracks().forEach(track=>track.stop());
-});
 </script>
 </body>
 </html>
