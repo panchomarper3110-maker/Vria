@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Vria VR 3D</title>
+<title>Vria VR</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
@@ -18,11 +18,9 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 .cameraPreview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;transform:none;z-index:2}
 .screen.cameraOn .cameraPreview{display:block}
 .screen.cameraOn iframe{display:none}
-
 .eyeToggle{position:absolute;z-index:40;width:48px;height:48px;border-radius:50%;background:#00a9d6;color:white;border:3px solid white;font-size:30px;font-weight:bold;box-shadow:0 0 15px #00d9ff}
 .topToggle{top:12px;left:12px}
 .appToggle{bottom:12px;left:12px}
-
 .topMenu,.apps{position:absolute;z-index:30;left:8px;right:8px;display:none;background:#101820ed;border:2px solid #00a9d6;border-radius:16px;padding:7px;gap:6px}
 .topMenu{top:65px;grid-template-columns:repeat(3,1fr)}
 .apps{bottom:70px;grid-template-columns:repeat(4,1fr)}
@@ -31,7 +29,6 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 .control.active{background:#006c91;border-color:#00eaff}
 .app{width:100%;aspect-ratio:1;border-radius:50%;border:2px solid #777;background:#252525;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(8px,1.3vw,11px)}
 .app img{width:55%;height:55%;object-fit:contain}
-
 #cameraVideo{position:fixed;width:2px;height:2px;left:-5px;top:-5px;opacity:.01;pointer-events:none}
 #hand3D{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none}
 #cursor{position:fixed;z-index:100;width:18px;height:18px;border:3px solid #00eaff;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none;box-shadow:0 0 12px #00eaff}
@@ -43,7 +40,6 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 #keyboard button{padding:10px;margin-top:8px;background:#333;color:white;border:0;border-radius:8px}
 </style>
 </head>
-
 <body>
 
 <div id="vr">
@@ -98,7 +94,6 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 <canvas id="hand3D"></canvas>
 <div id="cursor"></div>
 <div id="line"></div>
-
 <div id="keyboard">
  <input id="searchInput" placeholder="Buscar en Google...">
  <button id="searchButton">BUSCAR</button>
@@ -118,10 +113,9 @@ let stream=null,hands=null;
 let cameraEnabled=false,handsEnabled=false;
 let lineEnabled=false,moveEnabled=false;
 let pinching=false,lastPinch=0,lastX=0,lastY=0;
-let processing=false,lastSend=0;
-let renderer=null,scene=null,camera=null,handGroup=null;
-let frames=0,fpsTime=performance.now();
-let loopStarted=false;
+let processing=false,lastSend=0,loopStarted=false;
+let renderer=null,scene=null,camera=null;
+let handGroups=[];
 
 const urls={
  youtube:"https://www.youtube.com/",
@@ -132,21 +126,9 @@ const urls={
 
 function say(t){statusBox.textContent=t}
 
-function showCameraPreview(){
- document.querySelectorAll(".screen").forEach(screen=>{
-  const preview=screen.querySelector(".cameraPreview");
-  preview.srcObject=stream;
-  preview.play().catch(console.error);
-  screen.classList.add("cameraOn");
- });
-}
-
-function hideCameraPreview(){
- document.querySelectorAll(".screen").forEach(screen=>{
-  screen.classList.remove("cameraOn");
-  const preview=screen.querySelector(".cameraPreview");
-  preview.pause();
-  preview.srcObject=null;
+function syncControls(action,active){
+ document.querySelectorAll('[data-action="'+action+'"]').forEach(b=>{
+  b.classList.toggle("active",active);
  });
 }
 
@@ -174,108 +156,170 @@ document.querySelectorAll("[data-app]").forEach(b=>{
  b.onclick=()=>openApp(b.dataset.app);
 });
 
-/* ESCENA 3D */
-function init3D(){
- if(!window.THREE){say("THREE.JS NO CARGÓ");return}
+/* CÁMARA */
+function showCameraPreview(){
+ document.querySelectorAll(".screen").forEach(screen=>{
+  const preview=screen.querySelector(".cameraPreview");
+  preview.srcObject=stream;
+  preview.play().catch(console.error);
+  screen.classList.add("cameraOn");
+ });
+}
+
+function hideCameraPreview(){
+ document.querySelectorAll(".screen").forEach(screen=>{
+  screen.classList.remove("cameraOn");
+  const preview=screen.querySelector(".cameraPreview");
+  preview.pause();
+  preview.srcObject=null;
+ });
+}
+
+async function startCamera(){
+ if(stream&&stream.active){showCameraPreview();return true}
+ if(!navigator.mediaDevices?.getUserMedia){
+  say("ABRE VRIA CON HTTPS");
+  return false;
+ }
  try{
-  renderer=new THREE.WebGLRenderer({
-   canvas:document.getElementById("hand3D"),
-   alpha:true,antialias:true,powerPreference:"low-power"
-  });
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
-  renderer.setSize(innerWidth,innerHeight);
-
-  scene=new THREE.Scene();
-  camera=new THREE.OrthographicCamera(
-   -innerWidth/2,innerWidth/2,
-   innerHeight/2,-innerHeight/2,.1,2000
-  );
-  camera.position.z=800;
-  scene.add(new THREE.AmbientLight(0xffffff,1.5));
-
-  const light=new THREE.DirectionalLight(0xffffff,2);
-  light.position.set(-200,300,500);
-  scene.add(light);
-
-  handGroup=new THREE.Group();
-  scene.add(handGroup);
-
-  const outer=new THREE.MeshStandardMaterial({color:0x858b94,roughness:.72,metalness:.25});
-  const glow=new THREE.MeshStandardMaterial({color:0x00cfff,emissive:0x007b99,emissiveIntensity:1.3});
-  const jointMat=new THREE.MeshStandardMaterial({color:0xc5cbd1,metalness:.35,roughness:.4});
-
-  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),outer);
-  handGroup.add(palm);
-  handGroup.userData.palm=palm;
-
-  const bones=[
-   [0,1],[1,2],[2,3],[3,4],
-   [0,5],[5,6],[6,7],[7,8],
-   [5,9],[9,10],[10,11],[11,12],
-   [9,13],[13,14],[14,15],[15,16],
-   [13,17],[17,18],[18,19],[19,20],
-   [0,17]
-  ];
-  handGroup.userData.bonePairs=bones;
-
-  handGroup.userData.parts=bones.map(()=>{
-   const glove=new THREE.Mesh(new THREE.CylinderGeometry(8,8,1,8),outer);
-   const skeleton=new THREE.Mesh(new THREE.CylinderGeometry(2,2,1,8),glow);
-   handGroup.add(glove,skeleton);
-   return {glove,skeleton};
-  });
-
-  handGroup.userData.joints=[];
-  for(let i=0;i<21;i++){
-   const joint=new THREE.Mesh(new THREE.SphereGeometry(i===0?8:5,10,8),jointMat);
-   handGroup.add(joint);
-   handGroup.userData.joints.push(joint);
+  say("SOLICITANDO CÁMARA...");
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{
+     facingMode:{exact:"environment"},
+     width:{ideal:640},
+     height:{ideal:480}
+    }
+   });
+  }catch(e){
+   stream=await navigator.mediaDevices.getUserMedia({
+    audio:false,video:true
+   });
   }
 
-  handGroup.visible=false;
-  render3D();
- }catch(e){console.error(e);say("ERROR 3D: "+e.message)}
+  video.srcObject=stream;
+  await new Promise((resolve,reject)=>{
+   if(video.readyState>=1)resolve();
+   else{
+    video.onloadedmetadata=resolve;
+    video.onerror=()=>reject(new Error("VIDEO_NO_DISPONIBLE"));
+   }
+  });
+  await video.play();
+  if(!video.videoWidth)throw new Error("VIDEO_SIN_IMAGEN");
+
+  showCameraPreview();
+  cameraEnabled=true;
+  syncControls("camera",true);
+  say("CÁMARA ACTIVADA EN LOS DOS OJOS");
+  return true;
+ }catch(error){
+  console.error(error);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+  video.srcObject=null;
+  cameraEnabled=false;
+  syncControls("camera",false);
+  say("ERROR CÁMARA: "+error.name);
+  return false;
+ }
 }
 
-function setSegment(mesh,a,b){
- const direction=new THREE.Vector3().subVectors(b,a);
- const length=direction.length();
- mesh.position.copy(a).add(b).multiplyScalar(.5);
- mesh.scale.set(1,length,1);
- mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+function stopCamera(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;
+ video.srcObject=null;
+ hideCameraPreview();
+ hideHand();
+ cameraEnabled=false;
+ handsEnabled=false;
+ syncControls("camera",false);
+ syncControls("hands",false);
 }
 
-/* POSICIÓN AJUSTADA A LA VISTA DE CÁMARA */
-function updateHand3D(lm){
- if(!handGroup)return;
+/* GUANTES 3D */
+function createGloveGroup(){
+ const group=new THREE.Group();
 
- const W=innerWidth;
- const H=innerHeight;
-
- const pts=lm.map(p=>new THREE.Vector3(
-  (1-p.x)*W-W/2,
-  H/2-p.y*H,
-  THREE.MathUtils.clamp(-p.z*W,-120,120)
- ));
-
- handGroup.visible=true;
-
- const center=new THREE.Vector3();
- [0,5,9,13,17].forEach(i=>center.add(pts[i]));
- center.multiplyScalar(.2);
-
- handGroup.userData.palm.position.copy(center);
- handGroup.userData.palm.scale.set(32,43,14);
-
- handGroup.userData.bonePairs.forEach(([a,b],i)=>{
-  const part=handGroup.userData.parts[i];
-  setSegment(part.glove,pts[a],pts[b]);
-  setSegment(part.skeleton,pts[a],pts[b]);
+ const gloveMat=new THREE.MeshStandardMaterial({
+  color:0x858b94,roughness:.65,metalness:.25
+ });
+ const boneMat=new THREE.MeshStandardMaterial({
+  color:0x00cfff,
+  emissive:0x006b88,
+  emissiveIntensity:1.1
+ });
+ const jointMat=new THREE.MeshStandardMaterial({
+  color:0xb9c0c8,metalness:.3,roughness:.4
  });
 
- handGroup.userData.joints.forEach((joint,i)=>{
-  joint.position.copy(pts[i]);
+ const palm=new THREE.Mesh(
+  new THREE.SphereGeometry(1,20,16),gloveMat
+ );
+ group.add(palm);
+
+ const pairs=[
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
+ ];
+
+ const parts=pairs.map(()=>{
+  const glove=new THREE.Mesh(
+   new THREE.CylinderGeometry(1,1,1,12),gloveMat
+  );
+  const skeleton=new THREE.Mesh(
+   new THREE.CylinderGeometry(.35,.35,1,8),boneMat
+  );
+  group.add(glove,skeleton);
+  return {glove,skeleton};
  });
+
+ const joints=[];
+ for(let i=0;i<21;i++){
+  const joint=new THREE.Mesh(
+   new THREE.SphereGeometry(1,12,10),jointMat
+  );
+  group.add(joint);
+  joints.push(joint);
+ }
+
+ group.userData={palm,pairs,parts,joints};
+ group.visible=false;
+ scene.add(group);
+ return group;
+}
+
+function init3D(){
+ if(!window.THREE){say("THREE.JS NO CARGÓ");return}
+ renderer=new THREE.WebGLRenderer({
+  canvas:document.getElementById("hand3D"),
+  alpha:true,antialias:true
+ });
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+ renderer.setSize(innerWidth,innerHeight);
+
+ scene=new THREE.Scene();
+ camera=new THREE.OrthographicCamera(
+  -innerWidth/2,innerWidth/2,
+  innerHeight/2,-innerHeight/2,.1,2000
+ );
+ camera.position.z=800;
+ scene.add(new THREE.AmbientLight(0xffffff,1.5));
+
+ const light=new THREE.DirectionalLight(0xffffff,2);
+ light.position.set(-200,300,500);
+ scene.add(light);
+
+ handGroups=[
+  createGloveGroup(),
+  createGloveGroup()
+ ];
+ render3D();
 }
 
 function render3D(){
@@ -295,61 +339,101 @@ function resize(){
 }
 window.addEventListener("resize",resize);
 
-/* CÁMARA */
-async function startCamera(){
- if(stream&&stream.active){showCameraPreview();return true}
- if(!navigator.mediaDevices?.getUserMedia){say("ABRE VRIA CON HTTPS");return false}
+function mapCameraPoint(point,screen){
+ const rect=screen.getBoundingClientRect();
+ const videoW=video.videoWidth;
+ const videoH=video.videoHeight;
+ if(!videoW||!videoH)return{x:0,y:0};
 
- try{
-  say("SOLICITANDO CÁMARA...");
-  try{
-   stream=await navigator.mediaDevices.getUserMedia({
-    audio:false,
-    video:{facingMode:{exact:"environment"},width:{ideal:640},height:{ideal:480}}
-   });
-  }catch(e){
-   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
-  }
+ const videoAspect=videoW/videoH;
+ const boxAspect=rect.width/rect.height;
+ let scaledW,scaledH,cropX=0,cropY=0;
 
-  video.srcObject=stream;
-  await new Promise((resolve,reject)=>{
-   if(video.readyState>=1)resolve();
-   else{
-    video.onloadedmetadata=resolve;
-    video.onerror=()=>reject(new Error("VIDEO_NO_DISPONIBLE"));
-   }
-  });
-  await video.play();
-
-  if(!video.videoWidth)throw new Error("VIDEO_SIN_IMAGEN");
-
-  showCameraPreview();
-  cameraEnabled=true;
-  syncControls("camera",true);
-  say("CÁMARA ACTIVADA EN LOS DOS OJOS");
-  return true;
-
- }catch(error){
-  console.error(error);
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  stream=null;
-  video.srcObject=null;
-  cameraEnabled=false;
-  syncControls("camera",false);
-  say("ERROR CÁMARA: "+error.name);
-  return false;
+ if(videoAspect>boxAspect){
+  scaledH=rect.height;
+  scaledW=scaledH*videoAspect;
+  cropX=(scaledW-rect.width)/2;
+ }else{
+  scaledW=rect.width;
+  scaledH=scaledW/videoAspect;
+  cropY=(scaledH-rect.height)/2;
  }
+
+ return{
+  x:rect.left+point.x*scaledW-cropX,
+  y:rect.top+point.y*scaledH-cropY
+ };
 }
 
-function stopCamera(){
- if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
- video.srcObject=null;
- hideCameraPreview();
- hideHand();
- cameraEnabled=false;
- handsEnabled=false;
- syncControls("camera",false);
- syncControls("hands",false);
+function setGloveSegment(mesh,a,b){
+ const direction=new THREE.Vector3().subVectors(b,a);
+ const length=direction.length();
+ mesh.position.copy(a).add(b).multiplyScalar(.5);
+ mesh.scale.set(1,length,1);
+ mesh.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0),direction.normalize()
+ );
+}
+
+function updateHand3D(landmarks){
+ const screens=document.querySelectorAll(".screen");
+
+ screens.forEach((screen,index)=>{
+  const group=handGroups[index];
+  if(!group)return;
+
+  const points=landmarks.map(p=>{
+   const mapped=mapCameraPoint(p,screen);
+   return new THREE.Vector3(
+    mapped.x-innerWidth/2,
+    innerHeight/2-mapped.y,
+    THREE.MathUtils.clamp(-p.z*180,-100,100)
+   );
+  });
+
+  group.visible=true;
+  const data=group.userData;
+  const palmCenter=new THREE.Vector3();
+
+  [0,5,9,13,17].forEach(i=>palmCenter.add(points[i]));
+  palmCenter.multiplyScalar(.2);
+
+  const palmWidth=points[5].distanceTo(points[17]);
+  const palmLength=points[0].distanceTo(points[9]);
+
+  data.palm.position.copy(palmCenter);
+  data.palm.scale.set(
+   Math.max(palmWidth*.75,8),
+   Math.max(palmLength*.65,10),
+   Math.max(palmWidth*.35,5)
+  );
+
+  data.pairs.forEach(([a,b],i)=>{
+   const part=data.parts[i];
+   const distance=points[a].distanceTo(points[b]);
+
+   setGloveSegment(part.glove,points[a],points[b]);
+   setGloveSegment(part.skeleton,points[a],points[b]);
+
+   part.glove.scale.x=Math.max(distance*.13,2);
+   part.glove.scale.z=Math.max(distance*.13,2);
+   part.skeleton.scale.x=Math.max(distance*.035,1);
+   part.skeleton.scale.z=Math.max(distance*.035,1);
+  });
+
+  data.joints.forEach((joint,i)=>{
+   joint.position.copy(points[i]);
+   joint.scale.setScalar(
+    i===0?Math.max(palmWidth*.12,3):Math.max(palmWidth*.065,2)
+   );
+  });
+ });
+}
+
+function hideHand(){
+ handGroups.forEach(group=>group.visible=false);
+ cursor.style.display="none";
+ line.style.display="none";
 }
 
 /* MEDIAPIPE */
@@ -358,15 +442,22 @@ async function setupHands(){
  if(!window.Hands){say("MEDIAPIPE NO CARGÓ");return false}
  try{
   hands=new Hands({
-   locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
+   locateFile:file=>
+    "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
   });
   hands.setOptions({
-   maxNumHands:1,modelComplexity:0,
-   minDetectionConfidence:.6,minTrackingConfidence:.6
+   maxNumHands:1,
+   modelComplexity:0,
+   minDetectionConfidence:.6,
+   minTrackingConfidence:.6
   });
   hands.onResults(handleHand);
   return true;
- }catch(e){console.error(e);say("ERROR MEDIAPIPE");return false}
+ }catch(e){
+  console.error(e);
+  say("ERROR MEDIAPIPE");
+  return false;
+ }
 }
 
 async function handLoop(time){
@@ -375,25 +466,26 @@ async function handLoop(time){
  if(processing||video.readyState<2||time-lastSend<33)return;
  lastSend=time;
  processing=true;
- try{await hands.send({image:video})}catch(e){console.error(e)}
+ try{await hands.send({image:video})}
+ catch(e){console.error(e)}
  processing=false;
 }
 
-function hideHand(){
- if(handGroup)handGroup.visible=false;
- cursor.style.display="none";
- line.style.display="none";
-}
+let frames=0,fpsTime=performance.now();
 
 function handleHand(results){
  const hand=results.multiHandLandmarks?.[0];
- if(!hand){hideHand();pinching=false;return}
+ if(!hand){
+  hideHand();
+  pinching=false;
+  return;
+ }
 
  updateHand3D(hand);
 
- const tip=hand[8],thumb=hand[4];
- const x=(1-tip.x)*innerWidth;
- const y=tip.y*innerHeight;
+ const screen=document.querySelector(".screen");
+ const mapped=mapCameraPoint(hand[8],screen);
+ const x=mapped.x,y=mapped.y;
 
  cursor.style.display="block";
  cursor.style.left=x+"px";
@@ -401,7 +493,8 @@ function handleHand(results){
 
  if(lineEnabled){
   const dx=x-lastX,dy=y-lastY;
-  const angle=Math.atan2(dy,dx),length=90;
+  const angle=Math.atan2(dy,dx);
+  const length=90;
   line.style.display="block";
   line.style.left=(x-length*Math.cos(angle))+"px";
   line.style.top=(y-length*Math.sin(angle))+"px";
@@ -409,19 +502,27 @@ function handleHand(results){
   line.style.transform="rotate("+angle+"rad)";
  }else line.style.display="none";
 
- lastX=x;lastY=y;
+ lastX=x;
+ lastY=y;
 
- const distance=Math.hypot(thumb.x-tip.x,thumb.y-tip.y);
+ const distance=Math.hypot(
+  hand[4].x-hand[8].x,
+  hand[4].y-hand[8].y
+ );
  const now=Date.now();
+
  if(distance<.045&&!pinching&&now-lastPinch>450){
-  pinching=true;lastPinch=now;pressAt(x,y);
+  pinching=true;
+  lastPinch=now;
+  pressAt(x,y);
  }
  if(distance>.075)pinching=false;
 
  frames++;
  if(now-fpsTime>=1000){
   say("VRIA VR | FPS: "+frames);
-  frames=0;fpsTime=now;
+  frames=0;
+  fpsTime=now;
  }
 }
 
@@ -432,12 +533,6 @@ function pressAt(x,y){
 }
 
 /* CONTROLES */
-function syncControls(action,active){
- document.querySelectorAll('[data-action="'+action+'"]').forEach(b=>{
-  b.classList.toggle("active",active);
- });
-}
-
 document.querySelectorAll("[data-action]").forEach(button=>{
  button.onclick=async()=>{
   const action=button.dataset.action;
@@ -451,10 +546,12 @@ document.querySelectorAll("[data-action]").forEach(button=>{
    if(!handsEnabled){
     const ok=await startCamera();
     if(!ok)return;
-    const ready=await setupHands();
-    if(!ready)return;
+    if(!await setupHands())return;
     handsEnabled=true;
-    if(!loopStarted){loopStarted=true;requestAnimationFrame(handLoop)}
+    if(!loopStarted){
+     loopStarted=true;
+     requestAnimationFrame(handLoop);
+    }
     syncControls("hands",true);
     say("GUANTES 3D ACTIVADOS");
    }else{
