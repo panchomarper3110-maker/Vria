@@ -6,7 +6,6 @@
 <title>Vria VR</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
@@ -32,33 +31,27 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 
 #cameraVideo{position:fixed;width:2px;height:2px;left:-5px;top:-5px;opacity:.01;pointer-events:none}
 #hand3D{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none}
-
-.handCursor{
- position:fixed;z-index:101;width:19px;height:19px;
- border:3px solid #00eaff;border-radius:50%;
- pointer-events:none;transform:translate(-50%,-50%);
- display:none;box-shadow:0 0 12px #00eaff;
-}
-.handLine{
- position:fixed;z-index:100;height:5px;
- background:#00eaff;border-radius:5px;
- transform-origin:left center;pointer-events:none;
- display:none;box-shadow:0 0 12px #00eaff;
-}
+.handCursor{position:fixed;z-index:101;width:19px;height:19px;border:3px solid #00eaff;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none;box-shadow:0 0 12px #00eaff}
+.handLine{position:fixed;z-index:100;height:5px;background:#00eaff;border-radius:5px;transform-origin:left center;pointer-events:none;display:none;box-shadow:0 0 12px #00eaff}
 
 #status{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);background:#111d;color:white;padding:6px 12px;border-radius:20px;font-size:11px;z-index:110;white-space:nowrap}
 #keyboard{display:none;position:fixed;z-index:200;left:5%;right:5%;bottom:35px;padding:12px;background:#171717;border:1px solid #555;border-radius:15px}
 #keyboard.open{display:block}
 #searchInput{width:100%;padding:12px;background:#080808;color:white;border:1px solid #555;border-radius:8px;font-size:16px}
 #keyboard button{padding:10px;margin-top:8px;background:#333;color:white;border:0;border-radius:8px}
+
+#appNotice{display:none;position:fixed;z-index:180;left:50%;top:50%;transform:translate(-50%,-50%);width:min(85%,340px);padding:17px;background:#101820;border:2px solid #00cfff;border-radius:17px;text-align:center;box-shadow:0 0 25px #0088aa}
+#appNotice.open{display:block}
+#appNotice button{padding:11px;background:#006c91;color:white;border:1px solid #00eaff;border-radius:10px;margin:5px}
+#appNotice p{font-size:13px;line-height:1.5}
 </style>
 </head>
-
 <body>
+
 <div id="vr">
 <section class="eye">
  <div class="screen">
-  <iframe id="leftFrame" allow="fullscreen"></iframe>
+  <iframe id="leftFrame" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>
   <video class="cameraPreview" autoplay playsinline muted></video>
  </div>
  <button class="eyeToggle topToggle" data-toggle="top">&gt;</button>
@@ -81,7 +74,7 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 
 <section class="eye">
  <div class="screen">
-  <iframe id="rightFrame" allow="fullscreen"></iframe>
+  <iframe id="rightFrame" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>
   <video class="cameraPreview" autoplay playsinline muted></video>
  </div>
  <button class="eyeToggle topToggle" data-toggle="top">&gt;</button>
@@ -111,6 +104,14 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
  <button id="searchButton">BUSCAR</button>
  <button id="closeKeyboard">CERRAR</button>
 </div>
+
+<div id="appNotice">
+ <h3 id="noticeTitle">Aplicación</h3>
+ <p>Esta página puede impedir que se muestre dentro de Vria VR.</p>
+ <button id="externalButton">ABRIR EN NAVEGADOR</button>
+ <button id="dismissNotice">CERRAR</button>
+</div>
+
 <div id="status">VRIA VR | CÁMARA APAGADA</div>
 
 <script>
@@ -127,15 +128,13 @@ let lastPinch=[0,0];
 let processing=false,lastSend=0,loopStarted=false;
 let renderer=null,scene=null,camera=null;
 let handGroups=[];
+let currentAppUrl="";
 
 const screens=[...document.querySelectorAll(".screen")];
 
-// Un cursor y una línea independientes para cada mano en cada ojo.
 const handOverlays=screens.map((screen,eyeIndex)=>[
- {cursor:createOverlay("handCursor","cursor-"+eyeIndex+"-0"),
-  line:createOverlay("handLine","line-"+eyeIndex+"-0")},
- {cursor:createOverlay("handCursor","cursor-"+eyeIndex+"-1"),
-  line:createOverlay("handLine","line-"+eyeIndex+"-1")}
+ {cursor:createOverlay("handCursor","cursor-"+eyeIndex+"-0"),line:createOverlay("handLine","line-"+eyeIndex+"-0")},
+ {cursor:createOverlay("handCursor","cursor-"+eyeIndex+"-1"),line:createOverlay("handLine","line-"+eyeIndex+"-1")}
 ]);
 
 function createOverlay(className,id){
@@ -176,22 +175,39 @@ document.querySelectorAll("[data-toggle]").forEach(b=>{
 });
 
 function openApp(app){
- if(!urls[app])return;
- leftFrame.src=urls[app];
- rightFrame.src=urls[app];
- say("ABRIENDO "+app.toUpperCase());
+ const url=urls[app];
+ if(!url)return;
+
+ currentAppUrl=url;
+ leftFrame.src=url;
+ rightFrame.src=url;
+
+ document.querySelectorAll(".apps").forEach(m=>m.classList.remove("open"));
+ document.querySelectorAll('[data-toggle="apps"]').forEach(b=>b.textContent=">");
+
+ document.getElementById("noticeTitle").textContent="Abriendo "+app.toUpperCase();
+ document.getElementById("appNotice").classList.add("open");
+ say("ABRIENDO "+app.toUpperCase()+" EN LOS DOS OJOS");
 }
 
 document.querySelectorAll("[data-app]").forEach(b=>{
  b.onclick=()=>openApp(b.dataset.app);
 });
 
+document.getElementById("externalButton").onclick=()=>{
+ if(currentAppUrl)window.open(currentAppUrl,"_blank","noopener");
+ document.getElementById("appNotice").classList.remove("open");
+};
+document.getElementById("dismissNotice").onclick=()=>{
+ document.getElementById("appNotice").classList.remove("open");
+};
+
 /* CÁMARA */
 function showCameraPreview(){
  screens.forEach(screen=>{
   const preview=screen.querySelector(".cameraPreview");
   preview.srcObject=stream;
-  preview.play().catch(console.error);
+  preview.play().catch(()=>{});
   screen.classList.add("cameraOn");
  });
 }
@@ -221,16 +237,10 @@ async function startCamera(){
   try{
    stream=await navigator.mediaDevices.getUserMedia({
     audio:false,
-    video:{
-     facingMode:{exact:"environment"},
-     width:{ideal:640},
-     height:{ideal:480}
-    }
+    video:{facingMode:{exact:"environment"},width:{ideal:640},height:{ideal:480}}
    });
   }catch(e){
-   stream=await navigator.mediaDevices.getUserMedia({
-    audio:false,video:true
-   });
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
   }
 
   video.srcObject=stream;
@@ -278,40 +288,26 @@ function stopCamera(){
 /* GUANTES 3D */
 function createGloveGroup(){
  const group=new THREE.Group();
-
- const black=new THREE.MeshStandardMaterial({
-  color:0x080808,roughness:.95,side:THREE.DoubleSide
- });
-
+ const black=new THREE.MeshStandardMaterial({color:0x080808,roughness:.95,side:THREE.DoubleSide});
  const palm=new THREE.Mesh(new THREE.BufferGeometry(),black);
  group.add(palm);
 
  const pairs=[
-  [0,1],[1,2],[2,3],[3,4],
-  [0,5],[5,6],[6,7],[7,8],
-  [5,9],[9,10],[10,11],[11,12],
-  [9,13],[13,14],[14,15],[15,16],
-  [13,17],[17,18],[18,19],[19,20],
-  [0,17]
+  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
  ];
-
  const parts=pairs.map(([a,b])=>{
-  const mesh=new THREE.Mesh(
-   new THREE.CylinderGeometry(1,1,1,24,2),black
-  );
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,24,2),black);
   group.add(mesh);
-  return {mesh,a,b};
+  return{mesh,a,b};
  });
-
  const joints=[];
  for(let i=0;i<21;i++){
-  const mesh=new THREE.Mesh(
-   new THREE.SphereGeometry(1,24,18),black
-  );
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),black);
   group.add(mesh);
   joints.push(mesh);
  }
-
  group.userData={palm,parts,joints};
  group.visible=false;
  scene.add(group);
@@ -319,38 +315,18 @@ function createGloveGroup(){
 }
 
 function init3D(){
- if(!window.THREE){
-  say("THREE.JS NO CARGÓ");
-  return;
- }
-
- renderer=new THREE.WebGLRenderer({
-  canvas:document.getElementById("hand3D"),
-  alpha:true,antialias:true
- });
-
+ if(!window.THREE){say("THREE.JS NO CARGÓ");return}
+ renderer=new THREE.WebGLRenderer({canvas:document.getElementById("hand3D"),alpha:true,antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  renderer.setSize(innerWidth,innerHeight);
-
  scene=new THREE.Scene();
-
- camera=new THREE.OrthographicCamera(
-  -innerWidth/2,innerWidth/2,
-  innerHeight/2,-innerHeight/2,.1,2000
- );
+ camera=new THREE.OrthographicCamera(-innerWidth/2,innerWidth/2,innerHeight/2,-innerHeight/2,.1,2000);
  camera.position.z=800;
-
  scene.add(new THREE.AmbientLight(0xffffff,1.5));
-
  const light=new THREE.DirectionalLight(0xffffff,1.1);
  light.position.set(-200,300,500);
  scene.add(light);
-
- handGroups=[
-  [createGloveGroup(),createGloveGroup()],
-  [createGloveGroup(),createGloveGroup()]
- ];
-
+ handGroups=[[createGloveGroup(),createGloveGroup()],[createGloveGroup(),createGloveGroup()]];
  render3D();
 }
 
@@ -371,123 +347,69 @@ function resize(){
 }
 window.addEventListener("resize",resize);
 
-/* MAPEO DE CÁMARA */
 function mapCameraPoint(point,screen){
  const rect=screen.getBoundingClientRect();
- const videoW=video.videoWidth;
- const videoH=video.videoHeight;
-
+ const videoW=video.videoWidth,videoH=video.videoHeight;
  if(!videoW||!videoH)return{x:0,y:0};
-
- const videoAspect=videoW/videoH;
- const boxAspect=rect.width/rect.height;
+ const videoAspect=videoW/videoH,boxAspect=rect.width/rect.height;
  let scaledW,scaledH,cropX=0,cropY=0;
-
  if(videoAspect>boxAspect){
-  scaledH=rect.height;
-  scaledW=scaledH*videoAspect;
-  cropX=(scaledW-rect.width)/2;
+  scaledH=rect.height;scaledW=scaledH*videoAspect;cropX=(scaledW-rect.width)/2;
  }else{
-  scaledW=rect.width;
-  scaledH=scaledW/videoAspect;
-  cropY=(scaledH-rect.height)/2;
+  scaledW=rect.width;scaledH=scaledW/videoAspect;cropY=(scaledH-rect.height)/2;
  }
-
- return{
-  x:rect.left+point.x*scaledW-cropX,
-  y:rect.top+point.y*scaledH-cropY
- };
+ return{x:rect.left+point.x*scaledW-cropX,y:rect.top+point.y*scaledH-cropY};
 }
 
-/* PALMA CON CONTORNO */
 function makePalmGeometry(points,width){
- const outline=[
-  points[0],points[1],points[5],
-  points[9],points[13],points[17]
- ];
-
+ const outline=[points[0],points[1],points[5],points[9],points[13],points[17]];
  const center=new THREE.Vector3();
  outline.forEach(p=>center.add(p));
  center.multiplyScalar(1/outline.length);
-
  const thickness=Math.max(width*.22,5);
- const expanded=outline.map(p=>
-  p.clone().sub(center).multiplyScalar(1.04).add(center)
- );
-
+ const expanded=outline.map(p=>p.clone().sub(center).multiplyScalar(1.04).add(center));
  const vertices=[];
  expanded.forEach(p=>vertices.push(p.x,p.y,p.z+thickness));
  vertices.push(center.x,center.y,center.z+thickness);
-
  expanded.forEach(p=>vertices.push(p.x,p.y,p.z-thickness));
- vertices.push(center.x,center.y,center.z-thickness);
-
- const n=expanded.length;
- const topCenter=n;
- const bottomStart=n+1;
- const bottomCenter=bottomStart+n;
+ const n=expanded.length,topCenter=n,bottomStart=n+1,bottomCenter=bottomStart+n;
  const indices=[];
-
  for(let i=0;i<n;i++){
   const next=(i+1)%n;
-  indices.push(i,next,topCenter);
-  indices.push(bottomStart+i,bottomCenter,bottomStart+next);
-  indices.push(i,bottomStart+i,bottomStart+next);
-  indices.push(i,bottomStart+next,next);
+  indices.push(i,next,topCenter,bottomStart+i,bottomCenter,bottomStart+next);
+  indices.push(i,bottomStart+i,bottomStart+next,i,bottomStart+next,next);
  }
-
  const geometry=new THREE.BufferGeometry();
- geometry.setAttribute(
-  "position",new THREE.Float32BufferAttribute(vertices,3)
- );
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
  geometry.setIndex(indices);
  geometry.computeVertexNormals();
  return geometry;
 }
 
-/* GUANTES EN LOS DOS OJOS Y LAS DOS MANOS */
 function updateHand3D(allHands){
  screens.forEach((screen,eyeIndex)=>{
   for(let handIndex=0;handIndex<2;handIndex++){
    const group=handGroups[eyeIndex][handIndex];
    const landmarks=allHands[handIndex];
-
-   if(!landmarks){
-    group.visible=false;
-    continue;
-   }
-
+   if(!landmarks){group.visible=false;continue}
    const points=landmarks.map(p=>{
     const m=mapCameraPoint(p,screen);
-    return new THREE.Vector3(
-     m.x-innerWidth/2,
-     innerHeight/2-m.y,
-     THREE.MathUtils.clamp(-p.z*160,-90,90)
-    );
+    return new THREE.Vector3(m.x-innerWidth/2,innerHeight/2-m.y,THREE.MathUtils.clamp(-p.z*160,-90,90));
    });
-
    const data=group.userData;
    group.visible=true;
-
    const width=points[5].distanceTo(points[17]);
    const newGeometry=makePalmGeometry(points,width);
    data.palm.geometry.dispose();
    data.palm.geometry=newGeometry;
-
    data.parts.forEach(part=>{
-    const a=points[part.a];
-    const b=points[part.b];
+    const a=points[part.a],b=points[part.b];
     const direction=new THREE.Vector3().subVectors(b,a);
-    const distance=direction.length();
-    const radius=Math.max(width*.115,4.5);
-
+    const distance=direction.length(),radius=Math.max(width*.115,4.5);
     part.mesh.position.copy(a).add(b).multiplyScalar(.5);
     part.mesh.scale.set(radius,distance+radius,radius*.95);
-    part.mesh.quaternion.setFromUnitVectors(
-     new THREE.Vector3(0,1,0),direction.normalize()
-    );
+    part.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
    });
-
    data.joints.forEach((joint,i)=>{
     joint.position.copy(points[i]);
     const radius=Math.max(width*.115,4.5);
@@ -498,147 +420,74 @@ function updateHand3D(allHands){
 }
 
 function hideHand(){
- handGroups.forEach(eye=>{
-  eye.forEach(group=>group.visible=false);
- });
-
- handOverlays.forEach(eye=>{
-  eye.forEach(item=>{
-   item.cursor.style.display="none";
-   item.line.style.display="none";
-  });
- });
+ if(handGroups.length)handGroups.forEach(eye=>eye.forEach(group=>group.visible=false));
+ handOverlays.forEach(eye=>eye.forEach(item=>{
+  item.cursor.style.display="none";
+  item.line.style.display="none";
+ }));
 }
 
 /* MEDIAPIPE */
 async function setupHands(){
  if(hands)return true;
- if(!window.Hands){
-  say("MEDIAPIPE NO CARGÓ");
-  return false;
- }
-
+ if(!window.Hands){say("MEDIAPIPE NO CARGÓ");return false}
  try{
-  hands=new Hands({
-   locateFile:file=>
-    "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
-  });
-
-  hands.setOptions({
-   maxNumHands:2,
-   modelComplexity:1,
-   minDetectionConfidence:.65,
-   minTrackingConfidence:.65
-  });
-
+  hands=new Hands({locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file});
+  hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.65});
   hands.onResults(handleHand);
   return true;
- }catch(e){
-  console.error(e);
-  say("ERROR MEDIAPIPE");
-  return false;
- }
+ }catch(e){console.error(e);say("ERROR MEDIAPIPE");return false}
 }
 
 async function handLoop(time){
- if(!stream||!handsEnabled){
-  loopStarted=false;
-  return;
- }
-
+ if(!stream||!handsEnabled){loopStarted=false;return}
  requestAnimationFrame(handLoop);
-
  if(processing||video.readyState<2||time-lastSend<33)return;
-
  lastSend=time;
  processing=true;
-
- try{
-  await hands.send({image:video});
- }catch(e){
-  console.error(e);
- }
-
+ try{await hands.send({image:video})}catch(e){console.error(e)}
  processing=false;
 }
 
-/* CURSORES Y LÍNEAS INDEPENDIENTES */
 function handleHand(results){
  const allHands=results.multiHandLandmarks||[];
-
- if(!allHands.length){
-  hideHand();
-  pinchStates=[false,false];
-  return;
- }
-
+ if(!allHands.length){hideHand();pinchStates=[false,false];return}
  updateHand3D(allHands);
-
  const now=Date.now();
 
- // Actualizar cada ojo y cada mano por separado.
  screens.forEach((screen,eyeIndex)=>{
   for(let handIndex=0;handIndex<2;handIndex++){
    const overlay=handOverlays[eyeIndex][handIndex];
    const hand=allHands[handIndex];
-
-   if(!hand){
-    overlay.cursor.style.display="none";
-    overlay.line.style.display="none";
-    continue;
-   }
-
-   // Punta del índice
+   if(!hand){overlay.cursor.style.display="none";overlay.line.style.display="none";continue}
    const tip=mapCameraPoint(hand[8],screen);
-
    overlay.cursor.style.display="block";
    overlay.cursor.style.left=tip.x+"px";
    overlay.cursor.style.top=tip.y+"px";
-
    if(lineEnabled){
-    // Dirección real del dedo: base del índice hacia la punta.
     const base=mapCameraPoint(hand[5],screen);
-    const dx=tip.x-base.x;
-    const dy=tip.y-base.y;
-    const angle=Math.atan2(dy,dx);
-    const length=150;
-
+    const angle=Math.atan2(tip.y-base.y,tip.x-base.x);
     overlay.line.style.display="block";
     overlay.line.style.left=tip.x+"px";
     overlay.line.style.top=tip.y+"px";
-    overlay.line.style.width=length+"px";
+    overlay.line.style.width="150px";
     overlay.line.style.transform="rotate("+angle+"rad)";
-   }else{
-    overlay.line.style.display="none";
-   }
+   }else overlay.line.style.display="none";
   }
  });
 
- // Detectar pellizco una sola vez por mano.
  const interactionScreen=screens[0];
-
  allHands.forEach((hand,index)=>{
   const mapped=mapCameraPoint(hand[8],interactionScreen);
-
-  const distance=Math.hypot(
-   hand[4].x-hand[8].x,
-   hand[4].y-hand[8].y
-  );
-
+  const distance=Math.hypot(hand[4].x-hand[8].x,hand[4].y-hand[8].y);
   if(distance<.045&&!pinchStates[index]&&now-lastPinch[index]>450){
    pinchStates[index]=true;
    lastPinch[index]=now;
    pressAt(mapped.x,mapped.y);
   }
-
   if(distance>.075)pinchStates[index]=false;
  });
-
- // Limpiar el estado de manos que ya no aparecen.
- for(let i=allHands.length;i<2;i++){
-  pinchStates[i]=false;
- }
-
+ for(let i=allHands.length;i<2;i++)pinchStates[i]=false;
  say("VRIA VR | MANOS: "+allHands.length);
 }
 
@@ -652,27 +501,17 @@ function pressAt(x,y){
 document.querySelectorAll("[data-action]").forEach(button=>{
  button.onclick=async()=>{
   const action=button.dataset.action;
-
   if(action==="camera"){
    if(!cameraEnabled)await startCamera();
-   else{
-    stopCamera();
-    say("CÁMARA APAGADA");
-   }
+   else{stopCamera();say("CÁMARA APAGADA")}
   }
-
   if(action==="hands"){
    if(!handsEnabled){
     const ok=await startCamera();
     if(!ok)return;
     if(!await setupHands())return;
-
     handsEnabled=true;
-    if(!loopStarted){
-     loopStarted=true;
-     requestAnimationFrame(handLoop);
-    }
-
+    if(!loopStarted){loopStarted=true;requestAnimationFrame(handLoop)}
     syncControls("hands",true);
     say("SEGUIMIENTO DE DOS MANOS ACTIVADO");
    }else{
@@ -683,27 +522,24 @@ document.querySelectorAll("[data-action]").forEach(button=>{
     say("SEGUIMIENTO DESACTIVADO");
    }
   }
-
   if(action==="line"){
    lineEnabled=!lineEnabled;
    syncControls("line",lineEnabled);
    say(lineEnabled?"LÍNEA ACTIVADA":"LÍNEA DESACTIVADA");
   }
-
   if(action==="move"){
    moveEnabled=!moveEnabled;
    syncControls("move",moveEnabled);
    say(moveEnabled?"MODO MOVER ACTIVADO":"MODO MOVER DESACTIVADO");
   }
-
   if(action==="keyboard"){
    document.getElementById("keyboard").classList.add("open");
    document.getElementById("searchInput").focus();
   }
-
   if(action==="restart"){
    leftFrame.src="about:blank";
    rightFrame.src="about:blank";
+   currentAppUrl="";
    say("VRIA VR REINICIADO");
   }
  };
@@ -713,14 +549,12 @@ document.getElementById("searchButton").onclick=()=>{
  const q=document.getElementById("searchInput").value.trim();
  if(!q)return;
  const url="https://www.google.com/search?q="+encodeURIComponent(q);
+ currentAppUrl=url;
  leftFrame.src=url;
  rightFrame.src=url;
  document.getElementById("keyboard").classList.remove("open");
 };
-
-document.getElementById("closeKeyboard").onclick=()=>{
- document.getElementById("keyboard").classList.remove("open");
-};
+document.getElementById("closeKeyboard").onclick=()=>document.getElementById("keyboard").classList.remove("open");
 
 init3D();
 </script>
