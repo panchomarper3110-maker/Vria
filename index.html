@@ -33,16 +33,6 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 .handLine{position:fixed;z-index:149;height:4px;background:#00eaff;border-radius:5px;transform-origin:left center;pointer-events:none;display:none;box-shadow:0 0 12px #00eaff}
 .fingerLabel{position:fixed;z-index:151;display:none;pointer-events:none;background:#002b39;color:#00eaff;border:1px solid #00eaff;border-radius:8px;padding:4px 7px;font-size:10px;font-weight:bold;white-space:nowrap;transform:translate(12px,-24px)}
 #status{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);background:#111d;color:white;padding:6px 12px;border-radius:20px;font-size:11px;z-index:250;white-space:nowrap}
-.vrKeyboard{display:none;position:absolute;z-index:25;left:3%;right:3%;bottom:12%;padding:8px 5px;border:1px solid #00dfff;border-radius:15px;background:linear-gradient(145deg,#253746f5,#080e18f5);box-shadow:0 0 18px #00bde8,inset 0 0 15px #00aacc55;transform:perspective(650px) rotateX(8deg)}
-.vrKeyboard.open{display:block}
-.screenInput{width:100%;height:29px;padding:5px 8px;margin-bottom:6px;border:1px solid #00cfff;border-radius:7px;background:#02070c;color:white;font-size:13px}
-.keyRow{display:flex;justify-content:center;gap:3px;margin:4px 0}
-.key{flex:1;min-width:0;height:29px;border:1px solid #71899a;border-radius:6px;background:linear-gradient(#43596a,#172632);color:white;font-size:clamp(8px,2.2vw,13px);font-weight:bold;padding:0 2px;box-shadow:0 3px 0 #05090d,0 0 5px #00bfff55}
-.key.selected{background:linear-gradient(#00dfff,#006b91);color:#00131b;border-color:white;box-shadow:0 0 14px #00eaff}
-.key.wide{flex:1.6}
-.key.space{flex:5}
-.key.searchKey{background:linear-gradient(#008eb8,#00455f);flex:2}
-.keyHint{text-align:center;font-size:8px;color:#9ddfff;margin-top:6px}
 #searchResults{display:none;position:fixed;z-index:220;inset:8%;background:#101820;border:2px solid #00bde8;border-radius:15px;padding:12px;box-shadow:0 0 25px #00bde8}
 #searchResults.open{display:block}
 #searchResults h3{margin:0 0 8px}
@@ -104,12 +94,14 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 
 <video id="cameraVideo" autoplay playsinline muted></video>
 <canvas id="hand3D"></canvas>
+
 <div id="appNotice">
  <h3 id="noticeTitle">Aplicación</h3>
  <p>Algunas páginas bloquean su visualización dentro de Vria VR.</p>
  <button id="externalButton">ABRIR EN NAVEGADOR</button>
  <button id="dismissNotice">CERRAR</button>
 </div>
+
 <div id="searchResults">
  <h3>🔎 Resultados de búsqueda</h3>
  <div id="resultsText"></div>
@@ -139,6 +131,16 @@ const DWELL_TIME=1500;
 let dwellKey=null,dwellStarted=0,dwellFired=false;
 let lastButtonTarget=null;
 
+/* TECLADO 3D */
+let keyboardGroups=[];
+let keyboardVisible=false;
+let raycaster=null;
+let keyboardMeshes=[];
+let active3DKey=null;
+let active3DKeyStart=0;
+let active3DKeyFired=false;
+let keyboardInputTextures=[];
+
 function say(t){statusBox.textContent=t}
 function syncControls(action,active){
  document.querySelectorAll('[data-action="'+action+'"]').forEach(b=>b.classList.toggle("active",active));
@@ -166,7 +168,10 @@ function openApp(app){
  document.querySelectorAll('[data-toggle="apps"]').forEach(b=>b.textContent=">");
  if(app==="google"){
   leftFrame.src="about:blank";rightFrame.src="about:blank";
-  showKeyboard();say("GOOGLE | TECLADO 3D ACTIVADO");
+  searchValue="";
+  updateKeyboardText();
+  showKeyboard();
+  say("GOOGLE | TECLADO 3D ACTIVADO");
  }else{
   leftFrame.src=currentAppUrl;rightFrame.src=currentAppUrl;
   document.getElementById("noticeTitle").textContent="Abriendo "+app.toUpperCase();
@@ -182,37 +187,172 @@ document.getElementById("externalButton").onclick=()=>{
 };
 document.getElementById("dismissNotice").onclick=()=>document.getElementById("appNotice").classList.remove("open");
 
-const keyboardHTML=`
-<div class="vrKeyboard">
- <input class="screenInput" placeholder="Escribe aquí..." readonly>
- <div class="keyRow">${"1234567890".split("").map(k=>`<button class="key" data-key="${k}">${k}</button>`).join("")}</div>
- <div class="keyRow">${"QWERTYUIOP".split("").map(k=>`<button class="key" data-key="${k}">${k}</button>`).join("")}</div>
- <div class="keyRow">${"ASDFGHJKLÑ".split("").map(k=>`<button class="key" data-key="${k}">${k}</button>`).join("")}</div>
- <div class="keyRow">
-  <button class="key wide" data-key="SHIFT">↑</button>
-  ${"ZXCVBNM".split("").map(k=>`<button class="key" data-key="${k}">${k}</button>`).join("")}
-  <button class="key wide" data-key="BACK">⌫</button>
- </div>
- <div class="keyRow">
-  <button class="key wide" data-key=",">,</button>
-  <button class="key space" data-key="SPACE">ESPACIO</button>
-  <button class="key wide" data-key=".">.</button>
-  <button class="key searchKey" data-key="SEARCH">BUSCAR</button>
- </div>
- <div class="keyHint">APUNTA CON EL ÍNDICE 1.5 SEGUNDOS PARA ESCRIBIR</div>
-</div>`;
-screens.forEach(s=>s.insertAdjacentHTML("beforeend",keyboardHTML));
+function makeTextTexture(text,bg="#142b3d",fg="#ffffff"){
+ const c=document.createElement("canvas");
+ c.width=256;c.height=128;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,256,128);
+ ctx.fillStyle=fg;
+ ctx.font="bold 48px Arial";
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText(text,128,65);
+ const texture=new THREE.CanvasTexture(c);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
+}
+
+function create3DKey(label,key,width){
+ const sideMat=new THREE.MeshStandardMaterial({
+  color:0x243d50,roughness:.35,metalness:.45
+ });
+ const topMat=new THREE.MeshStandardMaterial({
+  map:makeTextTexture(label),color:0xffffff,
+  roughness:.3,metalness:.15
+ });
+ const materials=[sideMat,sideMat,sideMat,sideMat,topMat,sideMat];
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(width,27,9),materials
+ );
+ mesh.userData.key=key;
+ mesh.userData.topMaterial=topMat;
+ mesh.userData.baseZ=0;
+ mesh.castShadow=false;
+ mesh.receiveShadow=true;
+ keyboardMeshes.push(mesh);
+ return mesh;
+}
+
+function create3DKeyboard(screen,index){
+ const rect=screen.getBoundingClientRect();
+ const group=new THREE.Group();
+ const width=rect.width*.91;
+ const keyHeight=27;
+ const gap=4;
+ const rowGap=8;
+ const rows=[
+  ["1","2","3","4","5","6","7","8","9","0"],
+  ["Q","W","E","R","T","Y","U","I","O","P"],
+  ["A","S","D","F","G","H","J","K","L","Ñ"],
+  ["SHIFT","Z","X","C","V","B","N","M","BACK"],
+  [",","SPACE",".","SEARCH"]
+ ];
+ const rowWidths=[
+  Array(10).fill(1),
+  Array(10).fill(1),
+  Array(10).fill(1),
+  [1.5,1,1,1,1,1,1,1,1.5],
+  [1.2,4.5,1.2,2]
+ ];
+ const totalHeight=rows.length*(keyHeight+rowGap)+65;
+ const panel=new THREE.Mesh(
+  new THREE.BoxGeometry(width,totalHeight,5),
+  new THREE.MeshStandardMaterial({
+   color:0x102c40,metalness:.65,roughness:.3,
+   transparent:true,opacity:.96
+  })
+ );
+ panel.position.z=-7;
+ group.add(panel);
+
+ const edge=new THREE.Mesh(
+  new THREE.BoxGeometry(width+4,totalHeight+4,3),
+  new THREE.MeshStandardMaterial({
+   color:0x00cfff,metalness:.8,roughness:.2
+  })
+ );
+ edge.position.z=-11;
+ group.add(edge);
+
+ const inputCanvas=document.createElement("canvas");
+ inputCanvas.width=1024;inputCanvas.height=100;
+ const inputTexture=new THREE.CanvasTexture(inputCanvas);
+ inputTexture.colorSpace=THREE.SRGBColorSpace;
+ const inputMesh=new THREE.Mesh(
+  new THREE.BoxGeometry(width-20,30,5),
+  [
+   new THREE.MeshStandardMaterial({color:0x07131d}),
+   new THREE.MeshStandardMaterial({color:0x07131d}),
+   new THREE.MeshStandardMaterial({color:0x07131d}),
+   new THREE.MeshStandardMaterial({color:0x07131d}),
+   new THREE.MeshStandardMaterial({map:inputTexture}),
+   new THREE.MeshStandardMaterial({color:0x07131d})
+  ]
+ );
+ inputMesh.position.y=totalHeight/2-23;
+ inputMesh.position.z=1;
+ group.add(inputMesh);
+ keyboardInputTextures[index]={canvas:inputCanvas,texture:inputTexture};
+
+ const rowStartY=totalHeight/2-66;
+ rows.forEach((row,ri)=>{
+  const weights=rowWidths[ri];
+  const sum=weights.reduce((a,b)=>a+b,0);
+  const unit=(width-gap*(row.length+1))/sum;
+  const rowWidth=sum*unit+gap*(row.length-1);
+  let x=-rowWidth/2;
+
+  row.forEach((key,ki)=>{
+   const w=unit*weights[ki];
+   const label=key==="SPACE"?"ESPACIO":
+    key==="SHIFT"?"↑":key==="BACK"?"⌫":
+    key==="SEARCH"?"BUSCAR":key;
+   const mesh=create3DKey(label,key,w);
+   mesh.position.set(x+w/2,rowStartY-ri*(keyHeight+rowGap),4);
+   group.add(mesh);
+   x+=w+gap;
+  });
+ });
+
+ const rectNow=screen.getBoundingClientRect();
+ const centerX=rectNow.left+rectNow.width/2-innerWidth/2;
+ const bottomY=rectNow.bottom-rectNow.height*.12;
+ const centerY=innerHeight/2-bottomY+totalHeight/2;
+ group.position.set(centerX,centerY,100);
+ group.visible=false;
+ scene.add(group);
+ keyboardGroups[index]=group;
+}
+
+function drawKeyboardInput(index){
+ const data=keyboardInputTextures[index];
+ if(!data)return;
+ const ctx=data.canvas.getContext("2d");
+ ctx.clearRect(0,0,1024,100);
+ ctx.fillStyle="#06111b";
+ ctx.fillRect(0,0,1024,100);
+ ctx.strokeStyle="#00cfff";
+ ctx.lineWidth=5;
+ ctx.strokeRect(3,3,1018,94);
+ ctx.fillStyle="#ffffff";
+ ctx.font="bold 42px Arial";
+ ctx.textAlign="left";
+ ctx.textBaseline="middle";
+ const shown=searchValue.length>35?"…"+searchValue.slice(-35):searchValue;
+ ctx.fillText(shown||"Escribe aquí...",25,50);
+ data.texture.needsUpdate=true;
+}
+
+function updateKeyboardText(){
+ keyboardInputTextures.forEach((v,i)=>drawKeyboardInput(i));
+}
 
 function showKeyboard(){
- document.querySelectorAll(".vrKeyboard").forEach(k=>k.classList.add("open"));
+ keyboardVisible=true;
+ keyboardGroups.forEach(g=>{if(g)g.visible=true});
+ reset3DDwell();
 }
 function hideKeyboard(){
- document.querySelectorAll(".vrKeyboard").forEach(k=>k.classList.remove("open"));
+ keyboardVisible=false;
+ keyboardGroups.forEach(g=>{if(g)g.visible=false});
+ reset3DDwell();
  resetDwell();
 }
-function updateKeyboardText(){
- document.querySelectorAll(".screenInput").forEach(i=>i.value=searchValue);
+function toggleKeyboard(){
+ if(keyboardVisible)hideKeyboard();
+ else showKeyboard();
+ say(keyboardVisible?"TECLADO 3D ACTIVADO":"TECLADO OCULTO");
 }
+
 function pressKey(key){
  if(key==="SHIFT"){shiftMode=!shiftMode;return}
  if(key==="BACK")searchValue=searchValue.slice(0,-1);
@@ -224,11 +364,13 @@ function pressKey(key){
  }
  updateKeyboardText();
 }
+
 function doSearch(){
  const q=searchValue.trim();
  if(!q)return;
  currentAppUrl="https://www.google.com/search?q="+encodeURIComponent(q);
- document.getElementById("resultsText").textContent="Búsqueda: "+q+". Google puede bloquear la carga directa de resultados dentro del visor.";
+ document.getElementById("resultsText").textContent=
+  "Búsqueda: "+q+". Google puede bloquear la carga directa de resultados dentro del visor.";
  document.getElementById("searchResults").classList.add("open");
  hideKeyboard();say("BÚSQUEDA LISTA");
 }
@@ -237,32 +379,100 @@ document.getElementById("openResults").onclick=()=>{
 };
 document.getElementById("closeResults").onclick=()=>document.getElementById("searchResults").classList.remove("open");
 
-/* TECLADO FÍSICO CONECTADO AL TELÉFONO */
+/* TECLADO FÍSICO */
 document.addEventListener("keydown",e=>{
- if(!document.querySelector(".vrKeyboard.open"))return;
+ if(!keyboardVisible)return;
  if(e.key==="Enter"){e.preventDefault();doSearch();return}
  if(e.key==="Backspace"){e.preventDefault();pressKey("BACK");return}
  if(e.key===" "){e.preventDefault();pressKey("SPACE");return}
  if(e.key==="Shift"){shiftMode=true;return}
- if(e.key.length===1){e.preventDefault();searchValue+=e.key;updateKeyboardText()}
+ if(e.key.length===1){
+  e.preventDefault();
+  searchValue+=shiftMode?e.key.toUpperCase():e.key.toLowerCase();
+  shiftMode=false;
+  updateKeyboardText();
+ }
 });
 document.addEventListener("keyup",e=>{if(e.key==="Shift")shiftMode=false});
 
 function resetDwell(){
  dwellKey=null;dwellStarted=0;dwellFired=false;
- document.querySelectorAll(".key").forEach(k=>k.classList.remove("selected"));
 }
 function updateDwell(keyElement){
  if(!keyElement){resetDwell();return}
  const key=keyElement.dataset.key;
  if(dwellKey!==key){
   resetDwell();dwellKey=key;dwellStarted=performance.now();
-  document.querySelectorAll('.key[data-key="'+key+'"]').forEach(k=>k.classList.add("selected"));
   return;
  }
  if(!dwellFired&&performance.now()-dwellStarted>=DWELL_TIME){
   dwellFired=true;pressKey(key);say("TECLA ESCRITA: "+key);
  }
+}
+
+function reset3DDwell(){
+ if(active3DKey){
+  active3DKey.position.z=active3DKey.userData.baseZ;
+  active3DKey.userData.topMaterial.map=makeTextTexture(
+   active3DKey.userData.key==="SPACE"?"ESPACIO":
+   active3DKey.userData.key==="SHIFT"?"↑":
+   active3DKey.userData.key==="BACK"?"⌫":
+   active3DKey.userData.key==="SEARCH"?"BUSCAR":
+   active3DKey.userData.key
+  );
+  active3DKey.userData.topMaterial.needsUpdate=true;
+ }
+ active3DKey=null;
+ active3DKeyStart=0;
+ active3DKeyFired=false;
+}
+
+function update3DKeyDwell(mesh){
+ if(!mesh){
+  reset3DDwell();
+  return;
+ }
+ if(active3DKey!==mesh){
+  reset3DDwell();
+  active3DKey=mesh;
+  active3DKeyStart=performance.now();
+  mesh.userData.baseZ=mesh.position.z;
+  mesh.position.z+=3;
+  mesh.userData.topMaterial.map=makeTextTexture(
+   mesh.userData.key==="SPACE"?"ESPACIO":
+   mesh.userData.key==="SHIFT"?"↑":
+   mesh.userData.key==="BACK"?"⌫":
+   mesh.userData.key==="SEARCH"?"BUSCAR":
+   mesh.userData.key,
+   "#00cfff","#00131b"
+  );
+  mesh.userData.topMaterial.needsUpdate=true;
+  return;
+ }
+ if(!active3DKeyFired&&performance.now()-active3DKeyStart>=DWELL_TIME){
+  active3DKeyFired=true;
+  mesh.position.z-=5;
+  pressKey(mesh.userData.key);
+  say("TECLA 3D: "+mesh.userData.key);
+  setTimeout(()=>{
+   if(mesh){
+    mesh.position.z=mesh.userData.baseZ+3;
+   }
+  },150);
+ }
+}
+
+function find3DKeyAt(x,y){
+ if(!keyboardVisible||!raycaster||!camera)return null;
+ const ndc=new THREE.Vector2(
+  (x/innerWidth)*2-1,
+  -(y/innerHeight)*2+1
+ );
+ raycaster.setFromCamera(ndc,camera);
+ const hits=raycaster.intersectObjects(keyboardMeshes,false);
+ if(!hits.length)return null;
+ const hit=hits[0].object;
+ return hit.visible?hit:null;
 }
 
 /* CÁMARA */
@@ -286,8 +496,13 @@ async function startCamera(){
  try{
   say("SOLICITANDO CÁMARA...");
   try{
-   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:"environment"},width:{ideal:640},height:{ideal:480}}});
-  }catch(e){stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}
+   stream=await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{facingMode:{exact:"environment"},width:{ideal:640},height:{ideal:480}}
+   });
+  }catch(e){
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+  }
   video.srcObject=stream;
   await new Promise((resolve,reject)=>{
    if(video.readyState>=1)resolve();
@@ -314,7 +529,9 @@ function stopCamera(){
 /* GUANTES 3D */
 function createGloveGroup(){
  const group=new THREE.Group();
- const mat=new THREE.MeshStandardMaterial({color:0x20252a,roughness:.85,side:THREE.DoubleSide});
+ const mat=new THREE.MeshStandardMaterial({
+  color:0x20252a,roughness:.85,side:THREE.DoubleSide
+ });
  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat);
  group.add(palm);
  const pairs=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -330,22 +547,38 @@ function createGloveGroup(){
  group.userData={palm,parts,joints};group.visible=false;scene.add(group);
  return group;
 }
+
 function init3D(){
  if(!window.THREE){say("THREE.JS NO CARGÓ");return}
- renderer=new THREE.WebGLRenderer({canvas:document.getElementById("hand3D"),alpha:true,antialias:true});
+ renderer=new THREE.WebGLRenderer({
+  canvas:document.getElementById("hand3D"),
+  alpha:true,antialias:true
+ });
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  renderer.setSize(innerWidth,innerHeight);
  scene=new THREE.Scene();
- camera=new THREE.OrthographicCamera(-innerWidth/2,innerWidth/2,innerHeight/2,-innerHeight/2,.1,2000);
- camera.position.z=800;scene.add(new THREE.AmbientLight(0xffffff,1.5));
- const light=new THREE.DirectionalLight(0xffffff,1.1);
- light.position.set(-200,300,500);scene.add(light);
- handGroups=[[createGloveGroup(),createGloveGroup()],[createGloveGroup(),createGloveGroup()]];
+ camera=new THREE.OrthographicCamera(
+  -innerWidth/2,innerWidth/2,innerHeight/2,-innerHeight/2,.1,2000
+ );
+ camera.position.z=800;
+ scene.add(new THREE.AmbientLight(0xffffff,1.5));
+ const light=new THREE.DirectionalLight(0xffffff,1.5);
+ light.position.set(-200,300,500);
+ scene.add(light);
+ handGroups=[
+  [createGloveGroup(),createGloveGroup()],
+  [createGloveGroup(),createGloveGroup()]
+ ];
+ raycaster=new THREE.Raycaster();
+ screens.forEach((s,i)=>create3DKeyboard(s,i));
+ updateKeyboardText();
  render3D();
 }
+
 function render3D(){
  if(!renderer)return;
- requestAnimationFrame(render3D);renderer.render(scene,camera);
+ requestAnimationFrame(render3D);
+ renderer.render(scene,camera);
 }
 function resize(){
  if(!renderer||!camera)return;
@@ -353,6 +586,14 @@ function resize(){
  camera.left=-innerWidth/2;camera.right=innerWidth/2;
  camera.top=innerHeight/2;camera.bottom=-innerHeight/2;
  camera.updateProjectionMatrix();
+
+ keyboardGroups.forEach(g=>{if(g)scene.remove(g)});
+ keyboardGroups=[];
+ keyboardMeshes=[];
+ keyboardInputTextures=[];
+ screens.forEach((s,i)=>create3DKeyboard(s,i));
+ updateKeyboardText();
+ if(keyboardVisible)keyboardGroups.forEach(g=>g.visible=true);
 }
 window.addEventListener("resize",resize);
 
@@ -366,6 +607,7 @@ function mapCameraPoint(point,screen){
  else{sw=rect.width;sh=sw/va;cy=(sh-rect.height)/2}
  return{x:rect.left+point.x*sw-cx,y:rect.top+point.y*sh-cy};
 }
+
 function updateHand3D(allHands){
  screens.forEach((screen,eyeIndex)=>{
   for(let hi=0;hi<2;hi++){
@@ -373,7 +615,11 @@ function updateHand3D(allHands){
    if(!lm){group.visible=false;continue}
    const pts=lm.map(p=>{
     const m=mapCameraPoint(p,screen);
-    return new THREE.Vector3(m.x-innerWidth/2,innerHeight/2-m.y,THREE.MathUtils.clamp(-p.z*160,-90,90));
+    return new THREE.Vector3(
+     m.x-innerWidth/2,
+     innerHeight/2-m.y,
+     THREE.MathUtils.clamp(-p.z*160,-90,90)
+    );
    });
    const d=group.userData,w=pts[5].distanceTo(pts[17]);
    d.palm.position.copy(pts[0]).add(pts[9]).multiplyScalar(.5);
@@ -387,14 +633,16 @@ function updateHand3D(allHands){
     part.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
    });
    d.joints.forEach((j,i)=>{
-    j.position.copy(pts[i]);const r=Math.max(w*.115,4.5);j.scale.set(r,r,r);
+    j.position.copy(pts[i]);
+    const r=Math.max(w*.115,4.5);
+    j.scale.set(r,r,r);
    });
    group.visible=true;
   }
  });
 }
 
-/* CURSOR Y LÍNEA DEL ÍNDICE */
+/* CURSOR Y LÍNEA */
 const handOverlays=screens.map(()=>[0,1].map(()=>{
  const cursor=document.createElement("div");
  cursor.className="handCursor";document.body.appendChild(cursor);
@@ -409,35 +657,52 @@ const handOverlays=screens.map(()=>[0,1].map(()=>{
 function hideHand(){
  if(handGroups.length)handGroups.forEach(eye=>eye.forEach(g=>g.visible=false));
  handOverlays.forEach(eye=>eye.forEach(o=>{
-  o.cursor.style.display="none";o.line.style.display="none";o.label.style.display="none";
+  o.cursor.style.display="none";
+  o.line.style.display="none";
+  o.label.style.display="none";
  }));
- resetDwell();lastButtonTarget=null;
+ resetDwell();
+ reset3DDwell();
+ lastButtonTarget=null;
 }
 
-/* CLIC POR LA PUNTA DEL ÍNDICE */
+/* INTERACCIÓN CON ÍNDICE */
 function interactWithIndex(point){
- let foundKey=null,foundButton=null;
+ let foundButton=null;
+ let foundKey=null;
+
+ if(keyboardVisible){
+  for(let i=0;i<screens.length;i++){
+   const p=mapCameraPoint(point,screens[i]);
+   const mesh=find3DKeyAt(p.x,p.y);
+   if(mesh){foundKey=mesh;break}
+  }
+ }
+
+ if(foundKey){
+  lastButtonTarget=null;
+  update3DKeyDwell(foundKey);
+  return;
+ }
+ reset3DDwell();
+
  for(let i=0;i<screens.length;i++){
   const p=mapCameraPoint(point,screens[i]);
   const element=document.elementFromPoint(p.x,p.y);
   if(!element)continue;
-  const key=element.closest(".key");
-  if(key){foundKey=key;break}
   const button=element.closest("button");
   if(button&&button.matches(".eyeToggle,.control,.app")){
    foundButton=button;break;
   }
  }
- if(foundKey){
-  lastButtonTarget=null;updateDwell(foundKey);return;
- }
- resetDwell();
+
  if(foundButton){
   const targetId=foundButton.dataset.app?"app:"+foundButton.dataset.app:
    foundButton.dataset.action?"action:"+foundButton.dataset.action:
    "toggle:"+foundButton.dataset.toggle;
   if(lastButtonTarget!==targetId){
-   lastButtonTarget=targetId;foundButton.click();
+   lastButtonTarget=targetId;
+   foundButton.click();
   }
  }else lastButtonTarget=null;
 }
@@ -447,25 +712,35 @@ async function setupHands(){
  if(hands)return true;
  if(!window.Hands){say("MEDIAPIPE NO CARGÓ");return false}
  try{
-  hands=new Hands({locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file});
-  hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.65});
-  hands.onResults(handleHand);return true;
- }catch(e){console.error(e);say("ERROR MEDIAPIPE");return false}
+  hands=new Hands({
+   locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
+  });
+  hands.setOptions({
+   maxNumHands:2,modelComplexity:1,
+   minDetectionConfidence:.65,minTrackingConfidence:.65
+  });
+  hands.onResults(handleHand);
+  return true;
+ }catch(e){
+  console.error(e);say("ERROR MEDIAPIPE");return false;
+ }
 }
+
 async function handLoop(time){
  if(!stream||!handsEnabled){loopStarted=false;return}
  requestAnimationFrame(handLoop);
  if(processing||video.readyState<2||time-lastSend<33)return;
  lastSend=time;processing=true;
- try{await hands.send({image:video})}catch(e){console.error(e)}
+ try{await hands.send({image:video})}
+ catch(e){console.error(e)}
  processing=false;
 }
+
 function handleHand(results){
  const all=results.multiHandLandmarks||[];
  if(!all.length){hideHand();return}
  updateHand3D(all);
 
- /* Solo la primera mano y el dedo índice */
  const hand=all[0];
  const indexTip=hand[8];
  const indexBase=hand[5];
@@ -492,10 +767,11 @@ function handleHand(results){
    overlay.line.style.top=p.y+"px";
    overlay.line.style.width=length+"px";
    overlay.line.style.transform="rotate("+angle+"rad)";
-  }else overlay.line.style.display="none";
+  }else{
+   overlay.line.style.display="none";
+  }
  });
 
- /* El meñique no se usa para hacer clic */
  if(handsEnabled)interactWithIndex(indexTip);
  say("VRIA VR | ÍNDICE ACTIVO");
 }
@@ -504,34 +780,52 @@ function handleHand(results){
 document.querySelectorAll("[data-action]").forEach(button=>{
  button.onclick=async()=>{
   const action=button.dataset.action;
+
   if(action==="camera"){
    if(!cameraEnabled)await startCamera();
    else{stopCamera();say("CÁMARA APAGADA")}
   }
+
   if(action==="hands"){
    if(!handsEnabled){
     if(!await startCamera())return;
     if(!await setupHands())return;
     handsEnabled=true;
-    if(!loopStarted){loopStarted=true;requestAnimationFrame(handLoop)}
-    syncControls("hands",true);say("SEGUIMIENTO DE MANOS ACTIVADO");
+    if(!loopStarted){
+     loopStarted=true;
+     requestAnimationFrame(handLoop);
+    }
+    syncControls("hands",true);
+    say("SEGUIMIENTO DE MANOS ACTIVADO");
    }else{
-    handsEnabled=false;hideHand();syncControls("hands",false);
+    handsEnabled=false;hideHand();
+    syncControls("hands",false);
     say("SEGUIMIENTO DESACTIVADO");
    }
   }
+
   if(action==="line"){
-   lineEnabled=!lineEnabled;syncControls("line",lineEnabled);
+   lineEnabled=!lineEnabled;
+   syncControls("line",lineEnabled);
    say(lineEnabled?"LÍNEA ACTIVADA":"LÍNEA DESACTIVADA");
   }
+
   if(action==="move"){
-   moveEnabled=!moveEnabled;syncControls("move",moveEnabled);
+   moveEnabled=!moveEnabled;
+   syncControls("move",moveEnabled);
    say(moveEnabled?"MODO MOVER ACTIVADO":"MODO MOVER DESACTIVADO");
   }
-  if(action==="keyboard"){showKeyboard();say("TECLADO 3D ACTIVADO")}
+
+  if(action==="keyboard"){
+   toggleKeyboard();
+  }
+
   if(action==="restart"){
-   leftFrame.src="about:blank";rightFrame.src="about:blank";
-   currentAppUrl="";hideKeyboard();say("VRIA VR REINICIADO");
+   leftFrame.src="about:blank";
+   rightFrame.src="about:blank";
+   currentAppUrl="";
+   hideKeyboard();
+   say("VRIA VR REINICIADO");
   }
  };
 });
