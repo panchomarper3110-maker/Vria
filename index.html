@@ -45,6 +45,7 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
 </style>
 </head>
 <body>
+
 <div id="vr">
 <section class="eye">
  <div class="screen">
@@ -68,6 +69,7 @@ body{margin:0;background:#000;color:white;font-family:Arial;overflow:hidden}
   <button class="app" data-app="playstore"><img src="https://play.google.com/favicon.ico">Play Store</button>
  </div>
 </section>
+
 <section class="eye">
  <div class="screen">
   <iframe id="rightFrame" allow="fullscreen; autoplay"></iframe>
@@ -128,18 +130,15 @@ let searchValue="";
 let shiftMode=false;
 
 const DWELL_TIME=1500;
-let dwellKey=null,dwellStarted=0,dwellFired=false;
-let lastButtonTarget=null;
-
-/* TECLADO 3D */
-let keyboardGroups=[];
-let keyboardVisible=false;
-let raycaster=null;
-let keyboardMeshes=[];
 let active3DKey=null;
 let active3DKeyStart=0;
 let active3DKeyFired=false;
+let keyboardGroups=[];
+let keyboardMeshes=[];
 let keyboardInputTextures=[];
+let keyboardVisible=false;
+let raycaster=null;
+let lastButtonTarget=null;
 
 function say(t){statusBox.textContent=t}
 function syncControls(action,active){
@@ -167,13 +166,15 @@ function openApp(app){
  document.querySelectorAll(".apps").forEach(m=>m.classList.remove("open"));
  document.querySelectorAll('[data-toggle="apps"]').forEach(b=>b.textContent=">");
  if(app==="google"){
-  leftFrame.src="about:blank";rightFrame.src="about:blank";
+  leftFrame.src="about:blank";
+  rightFrame.src="about:blank";
   searchValue="";
   updateKeyboardText();
   showKeyboard();
-  say("GOOGLE | TECLADO 3D ACTIVADO");
+  say("GOOGLE | TECLADO ACTIVADO");
  }else{
-  leftFrame.src=currentAppUrl;rightFrame.src=currentAppUrl;
+  leftFrame.src=currentAppUrl;
+  rightFrame.src=currentAppUrl;
   document.getElementById("noticeTitle").textContent="Abriendo "+app.toUpperCase();
   document.getElementById("appNotice").classList.add("open");
   say("ABRIENDO "+app.toUpperCase());
@@ -187,128 +188,214 @@ document.getElementById("externalButton").onclick=()=>{
 };
 document.getElementById("dismissNotice").onclick=()=>document.getElementById("appNotice").classList.remove("open");
 
-function makeTextTexture(text,bg="#142b3d",fg="#ffffff"){
+/* ETIQUETAS DEL TECLADO */
+function getKeyLabel(key){
+ const labels={
+  SPACE:"ESPACIO",
+  SHIFT:"↑",
+  BACK:"⌫",
+  SEARCH:"BUSCAR",
+  QUITAR:"QUITAR"
+ };
+ return labels[key]||key;
+}
+
+/* TEXTURAS GRANDES Y TEXTO ADAPTABLE */
+function makeTextTexture(text,bg="#9ab6c8",fg="#102332"){
  const c=document.createElement("canvas");
- c.width=256;c.height=128;
+ c.width=512;
+ c.height=256;
+
  const ctx=c.getContext("2d");
- ctx.fillStyle=bg;ctx.fillRect(0,0,256,128);
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,512,256);
+
+ ctx.strokeStyle="#d9f4ff";
+ ctx.lineWidth=8;
+ ctx.strokeRect(4,4,504,248);
+
+ let size=116;
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+
+ do{
+  ctx.font="bold "+size+"px Arial";
+  if(ctx.measureText(text).width<=460)break;
+  size-=5;
+ }while(size>25);
+
  ctx.fillStyle=fg;
- ctx.font="bold 48px Arial";
- ctx.textAlign="center";ctx.textBaseline="middle";
- ctx.fillText(text,128,65);
+ ctx.fillText(text,256,130);
+
  const texture=new THREE.CanvasTexture(c);
  texture.colorSpace=THREE.SRGBColorSpace;
  return texture;
 }
 
+/* TECLAS 3D */
 function create3DKey(label,key,width){
- const sideMat=new THREE.MeshStandardMaterial({
-  color:0x243d50,roughness:.35,metalness:.45
- });
- const topMat=new THREE.MeshStandardMaterial({
-  map:makeTextTexture(label),color:0xffffff,
-  roughness:.3,metalness:.15
- });
- const materials=[sideMat,sideMat,sideMat,sideMat,topMat,sideMat];
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(width,27,9),materials
+ const depth=15;
+ const height=22;
+
+ const isRemove=key==="QUITAR";
+
+ const bottom=new THREE.Mesh(
+  new THREE.BoxGeometry(width,height,depth),
+  new THREE.MeshStandardMaterial({
+   color:isRemove?0x751515:0x142b3b,
+   metalness:.55,
+   roughness:.35
+  })
  );
- mesh.userData.key=key;
- mesh.userData.topMaterial=topMat;
- mesh.userData.baseZ=0;
- mesh.castShadow=false;
- mesh.receiveShadow=true;
- keyboardMeshes.push(mesh);
- return mesh;
+
+ const top=new THREE.Mesh(
+  new THREE.BoxGeometry(width-3,height-3,3),
+  new THREE.MeshStandardMaterial({
+   map:makeTextTexture(
+    label,
+    isRemove?"#ff4545":"#9ab6c8",
+    isRemove?"#ffffff":"#102332"
+   ),
+   metalness:.25,
+   roughness:.3
+  })
+ );
+
+ top.position.z=depth/2+1;
+ top.userData.key=key;
+ top.userData.baseZ=top.position.z;
+
+ const group=new THREE.Group();
+ group.add(bottom);
+ group.add(top);
+ group.userData.key=key;
+ group.userData.top=top;
+ group.userData.bottom=bottom;
+ group.userData.baseY=0;
+ group.userData.baseZ=0;
+
+ keyboardMeshes.push(group);
+ return group;
 }
 
+/* CONSTRUCCIÓN DEL TECLADO 3D */
 function create3DKeyboard(screen,index){
  const rect=screen.getBoundingClientRect();
  const group=new THREE.Group();
- const width=rect.width*.91;
- const keyHeight=27;
- const gap=4;
- const rowGap=8;
+
+ /* TECLADO MÁS GRANDE */
+ const width=rect.width*.88;
+ const keyHeight=22;
+ const gap=3;
+ const rowGap=5;
+
  const rows=[
   ["1","2","3","4","5","6","7","8","9","0"],
   ["Q","W","E","R","T","Y","U","I","O","P"],
   ["A","S","D","F","G","H","J","K","L","Ñ"],
   ["SHIFT","Z","X","C","V","B","N","M","BACK"],
-  [",","SPACE",".","SEARCH"]
+  [",","SPACE",".","SEARCH"],
+  ["QUITAR"]
  ];
- const rowWidths=[
+
+ const weights=[
   Array(10).fill(1),
   Array(10).fill(1),
   Array(10).fill(1),
   [1.5,1,1,1,1,1,1,1,1.5],
-  [1.2,4.5,1.2,2]
+  [1.2,4.2,1.2,2],
+  [10]
  ];
- const totalHeight=rows.length*(keyHeight+rowGap)+65;
+
+ const totalHeight=235;
+
  const panel=new THREE.Mesh(
-  new THREE.BoxGeometry(width,totalHeight,5),
+  new THREE.BoxGeometry(width+12,totalHeight,12),
   new THREE.MeshStandardMaterial({
-   color:0x102c40,metalness:.65,roughness:.3,
-   transparent:true,opacity:.96
+   color:0x102c40,
+   metalness:.65,
+   roughness:.32
   })
  );
- panel.position.z=-7;
+ panel.position.z=-12;
  group.add(panel);
 
- const edge=new THREE.Mesh(
-  new THREE.BoxGeometry(width+4,totalHeight+4,3),
+ const border=new THREE.Mesh(
+  new THREE.BoxGeometry(width+18,totalHeight+6,5),
   new THREE.MeshStandardMaterial({
-   color:0x00cfff,metalness:.8,roughness:.2
+   color:0x00bde8,
+   metalness:.8,
+   roughness:.2
   })
  );
- edge.position.z=-11;
- group.add(edge);
+ border.position.z=-20;
+ group.add(border);
 
+ /* PANTALLA DE ESCRITURA */
  const inputCanvas=document.createElement("canvas");
- inputCanvas.width=1024;inputCanvas.height=100;
+ inputCanvas.width=1024;
+ inputCanvas.height=100;
+
  const inputTexture=new THREE.CanvasTexture(inputCanvas);
  inputTexture.colorSpace=THREE.SRGBColorSpace;
- const inputMesh=new THREE.Mesh(
-  new THREE.BoxGeometry(width-20,30,5),
-  [
-   new THREE.MeshStandardMaterial({color:0x07131d}),
-   new THREE.MeshStandardMaterial({color:0x07131d}),
-   new THREE.MeshStandardMaterial({color:0x07131d}),
-   new THREE.MeshStandardMaterial({color:0x07131d}),
-   new THREE.MeshStandardMaterial({map:inputTexture}),
-   new THREE.MeshStandardMaterial({color:0x07131d})
-  ]
- );
- inputMesh.position.y=totalHeight/2-23;
- inputMesh.position.z=1;
- group.add(inputMesh);
- keyboardInputTextures[index]={canvas:inputCanvas,texture:inputTexture};
 
- const rowStartY=totalHeight/2-66;
+ const inputBase=new THREE.Mesh(
+  new THREE.BoxGeometry(width-15,23,8),
+  new THREE.MeshStandardMaterial({color:0x020b13})
+ );
+ inputBase.position.set(0,totalHeight/2-25,0);
+ group.add(inputBase);
+
+ const inputFace=new THREE.Mesh(
+  new THREE.PlaneGeometry(width-22,17),
+  new THREE.MeshBasicMaterial({map:inputTexture})
+ );
+ inputFace.position.set(0,totalHeight/2-25,5);
+ group.add(inputFace);
+
+ keyboardInputTextures[index]={
+  canvas:inputCanvas,
+  texture:inputTexture
+ };
+
+ const firstY=totalHeight/2-55;
+
  rows.forEach((row,ri)=>{
-  const weights=rowWidths[ri];
-  const sum=weights.reduce((a,b)=>a+b,0);
+  const rowWeights=weights[ri];
+  const sum=rowWeights.reduce((a,b)=>a+b,0);
   const unit=(width-gap*(row.length+1))/sum;
   const rowWidth=sum*unit+gap*(row.length-1);
   let x=-rowWidth/2;
 
   row.forEach((key,ki)=>{
-   const w=unit*weights[ki];
-   const label=key==="SPACE"?"ESPACIO":
-    key==="SHIFT"?"↑":key==="BACK"?"⌫":
-    key==="SEARCH"?"BUSCAR":key;
-   const mesh=create3DKey(label,key,w);
-   mesh.position.set(x+w/2,rowStartY-ri*(keyHeight+rowGap),4);
-   group.add(mesh);
+   const w=unit*rowWeights[ki];
+
+   const keyGroup=create3DKey(getKeyLabel(key),key,w);
+
+   keyGroup.position.set(
+    x+w/2,
+    firstY-ri*(keyHeight+rowGap),
+    3
+   );
+
+   keyGroup.userData.baseY=keyGroup.position.y;
+   keyGroup.userData.baseZ=keyGroup.position.z;
+   group.add(keyGroup);
+
    x+=w+gap;
   });
  });
 
- const rectNow=screen.getBoundingClientRect();
- const centerX=rectNow.left+rectNow.width/2-innerWidth/2;
- const bottomY=rectNow.bottom-rectNow.height*.12;
+ group.rotation.x=-0.28;
+ group.rotation.y=0.015;
+
+ const centerX=rect.left+rect.width/2-innerWidth/2;
+ const bottomY=rect.bottom-rect.height*.15;
  const centerY=innerHeight/2-bottomY+totalHeight/2;
+
  group.position.set(centerX,centerY,100);
  group.visible=false;
+
  scene.add(group);
  keyboardGroups[index]=group;
 }
@@ -316,19 +403,20 @@ function create3DKeyboard(screen,index){
 function drawKeyboardInput(index){
  const data=keyboardInputTextures[index];
  if(!data)return;
+
  const ctx=data.canvas.getContext("2d");
  ctx.clearRect(0,0,1024,100);
- ctx.fillStyle="#06111b";
+ ctx.fillStyle="#03101a";
  ctx.fillRect(0,0,1024,100);
- ctx.strokeStyle="#00cfff";
- ctx.lineWidth=5;
- ctx.strokeRect(3,3,1018,94);
- ctx.fillStyle="#ffffff";
- ctx.font="bold 42px Arial";
+ ctx.fillStyle="#00eaff";
+ ctx.font="bold 40px Arial";
  ctx.textAlign="left";
  ctx.textBaseline="middle";
- const shown=searchValue.length>35?"…"+searchValue.slice(-35):searchValue;
- ctx.fillText(shown||"Escribe aquí...",25,50);
+
+ const shown=searchValue.length>35?
+  "…"+searchValue.slice(-35):searchValue;
+
+ ctx.fillText(shown||"Escribe aquí...",22,50);
  data.texture.needsUpdate=true;
 }
 
@@ -341,51 +429,97 @@ function showKeyboard(){
  keyboardGroups.forEach(g=>{if(g)g.visible=true});
  reset3DDwell();
 }
+
 function hideKeyboard(){
  keyboardVisible=false;
  keyboardGroups.forEach(g=>{if(g)g.visible=false});
  reset3DDwell();
- resetDwell();
 }
+
 function toggleKeyboard(){
- if(keyboardVisible)hideKeyboard();
- else showKeyboard();
- say(keyboardVisible?"TECLADO 3D ACTIVADO":"TECLADO OCULTO");
+ if(keyboardVisible){
+  hideKeyboard();
+  say("TECLADO OCULTO");
+ }else{
+  showKeyboard();
+  say("TECLADO 3D ACTIVADO");
+ }
 }
 
 function pressKey(key){
- if(key==="SHIFT"){shiftMode=!shiftMode;return}
+ /* BOTÓN PARA QUITAR EL TECLADO */
+ if(key==="QUITAR"){
+  hideKeyboard();
+  say("TECLADO OCULTO");
+  return;
+ }
+
+ if(key==="SHIFT"){
+  shiftMode=!shiftMode;
+  return;
+ }
+
  if(key==="BACK")searchValue=searchValue.slice(0,-1);
  else if(key==="SPACE")searchValue+=" ";
- else if(key==="SEARCH"){doSearch();return}
- else{
+ else if(key==="SEARCH"){
+  doSearch();
+  return;
+ }else{
   searchValue+=shiftMode?key.toUpperCase():key.toLowerCase();
   shiftMode=false;
  }
+
  updateKeyboardText();
 }
 
 function doSearch(){
  const q=searchValue.trim();
  if(!q)return;
+
  currentAppUrl="https://www.google.com/search?q="+encodeURIComponent(q);
+
  document.getElementById("resultsText").textContent=
   "Búsqueda: "+q+". Google puede bloquear la carga directa de resultados dentro del visor.";
+
  document.getElementById("searchResults").classList.add("open");
- hideKeyboard();say("BÚSQUEDA LISTA");
+ hideKeyboard();
+ say("BÚSQUEDA LISTA");
 }
+
 document.getElementById("openResults").onclick=()=>{
  if(currentAppUrl)window.open(currentAppUrl,"_blank","noopener");
 };
-document.getElementById("closeResults").onclick=()=>document.getElementById("searchResults").classList.remove("open");
+document.getElementById("closeResults").onclick=()=>{
+ document.getElementById("searchResults").classList.remove("open");
+};
 
 /* TECLADO FÍSICO */
 document.addEventListener("keydown",e=>{
  if(!keyboardVisible)return;
- if(e.key==="Enter"){e.preventDefault();doSearch();return}
- if(e.key==="Backspace"){e.preventDefault();pressKey("BACK");return}
- if(e.key===" "){e.preventDefault();pressKey("SPACE");return}
- if(e.key==="Shift"){shiftMode=true;return}
+
+ if(e.key==="Enter"){
+  e.preventDefault();
+  doSearch();
+  return;
+ }
+
+ if(e.key==="Backspace"){
+  e.preventDefault();
+  pressKey("BACK");
+  return;
+ }
+
+ if(e.key===" "){
+  e.preventDefault();
+  pressKey("SPACE");
+  return;
+ }
+
+ if(e.key==="Shift"){
+  shiftMode=true;
+  return;
+ }
+
  if(e.key.length===1){
   e.preventDefault();
   searchValue+=shiftMode?e.key.toUpperCase():e.key.toLowerCase();
@@ -393,183 +527,274 @@ document.addEventListener("keydown",e=>{
   updateKeyboardText();
  }
 });
-document.addEventListener("keyup",e=>{if(e.key==="Shift")shiftMode=false});
 
-function resetDwell(){
- dwellKey=null;dwellStarted=0;dwellFired=false;
-}
-function updateDwell(keyElement){
- if(!keyElement){resetDwell();return}
- const key=keyElement.dataset.key;
- if(dwellKey!==key){
-  resetDwell();dwellKey=key;dwellStarted=performance.now();
-  return;
- }
- if(!dwellFired&&performance.now()-dwellStarted>=DWELL_TIME){
-  dwellFired=true;pressKey(key);say("TECLA ESCRITA: "+key);
- }
-}
+document.addEventListener("keyup",e=>{
+ if(e.key==="Shift")shiftMode=false;
+});
 
+/* DWELL 3D */
 function reset3DDwell(){
  if(active3DKey){
+  active3DKey.position.y=active3DKey.userData.baseY;
   active3DKey.position.z=active3DKey.userData.baseZ;
-  active3DKey.userData.topMaterial.map=makeTextTexture(
-   active3DKey.userData.key==="SPACE"?"ESPACIO":
-   active3DKey.userData.key==="SHIFT"?"↑":
-   active3DKey.userData.key==="BACK"?"⌫":
-   active3DKey.userData.key==="SEARCH"?"BUSCAR":
-   active3DKey.userData.key
+
+  const key=active3DKey.userData.key;
+  const top=active3DKey.userData.top;
+  const isRemove=key==="QUITAR";
+
+  top.material.map=makeTextTexture(
+   getKeyLabel(key),
+   isRemove?"#ff4545":"#9ab6c8",
+   "#102332"
   );
-  active3DKey.userData.topMaterial.needsUpdate=true;
+  top.material.needsUpdate=true;
  }
+
  active3DKey=null;
  active3DKeyStart=0;
  active3DKeyFired=false;
 }
 
-function update3DKeyDwell(mesh){
- if(!mesh){
+function update3DKeyDwell(keyGroup){
+ if(!keyGroup){
   reset3DDwell();
   return;
  }
- if(active3DKey!==mesh){
+
+ if(active3DKey!==keyGroup){
   reset3DDwell();
-  active3DKey=mesh;
+  active3DKey=keyGroup;
   active3DKeyStart=performance.now();
-  mesh.userData.baseZ=mesh.position.z;
-  mesh.position.z+=3;
-  mesh.userData.topMaterial.map=makeTextTexture(
-   mesh.userData.key==="SPACE"?"ESPACIO":
-   mesh.userData.key==="SHIFT"?"↑":
-   mesh.userData.key==="BACK"?"⌫":
-   mesh.userData.key==="SEARCH"?"BUSCAR":
-   mesh.userData.key,
-   "#00cfff","#00131b"
+
+  const key=keyGroup.userData.key;
+  const isRemove=key==="QUITAR";
+
+  keyGroup.userData.top.material.map=makeTextTexture(
+   getKeyLabel(key),
+   isRemove?"#ff8585":"#00eaff",
+   "#00131b"
   );
-  mesh.userData.topMaterial.needsUpdate=true;
+
+  keyGroup.userData.top.material.needsUpdate=true;
   return;
  }
+
  if(!active3DKeyFired&&performance.now()-active3DKeyStart>=DWELL_TIME){
   active3DKeyFired=true;
-  mesh.position.z-=5;
-  pressKey(mesh.userData.key);
-  say("TECLA 3D: "+mesh.userData.key);
+
+  keyGroup.position.y-=4;
+  keyGroup.position.z-=5;
+
+  pressKey(keyGroup.userData.key);
+  say("TECLA: "+keyGroup.userData.key);
+
   setTimeout(()=>{
-   if(mesh){
-    mesh.position.z=mesh.userData.baseZ+3;
+   if(active3DKey===keyGroup){
+    keyGroup.position.y=keyGroup.userData.baseY;
+    keyGroup.position.z=keyGroup.userData.baseZ;
    }
-  },150);
+  },180);
  }
 }
 
 function find3DKeyAt(x,y){
  if(!keyboardVisible||!raycaster||!camera)return null;
+
  const ndc=new THREE.Vector2(
   (x/innerWidth)*2-1,
   -(y/innerHeight)*2+1
  );
+
  raycaster.setFromCamera(ndc,camera);
- const hits=raycaster.intersectObjects(keyboardMeshes,false);
+ const hits=raycaster.intersectObjects(keyboardMeshes,true);
+
  if(!hits.length)return null;
- const hit=hits[0].object;
- return hit.visible?hit:null;
+
+ let obj=hits[0].object;
+ while(obj&&!obj.userData.key)obj=obj.parent;
+
+ return obj||null;
 }
 
 /* CÁMARA */
 function showCameraPreview(){
  screens.forEach(s=>{
   const p=s.querySelector(".cameraPreview");
-  p.srcObject=stream;p.play().catch(()=>{});
+  p.srcObject=stream;
+  p.play().catch(()=>{});
   s.classList.add("cameraOn");
  });
 }
+
 function hideCameraPreview(){
  screens.forEach(s=>{
   s.classList.remove("cameraOn");
   const p=s.querySelector(".cameraPreview");
-  p.pause();p.srcObject=null;
+  p.pause();
+  p.srcObject=null;
  });
 }
+
 async function startCamera(){
- if(stream&&stream.active){showCameraPreview();return true}
- if(!navigator.mediaDevices?.getUserMedia){say("ABRE VRIA CON HTTPS");return false}
+ if(stream&&stream.active){
+  showCameraPreview();
+  return true;
+ }
+
+ if(!navigator.mediaDevices?.getUserMedia){
+  say("ABRE VRIA CON HTTPS");
+  return false;
+ }
+
  try{
   say("SOLICITANDO CÁMARA...");
+
   try{
    stream=await navigator.mediaDevices.getUserMedia({
     audio:false,
-    video:{facingMode:{exact:"environment"},width:{ideal:640},height:{ideal:480}}
+    video:{
+     facingMode:{exact:"environment"},
+     width:{ideal:640},
+     height:{ideal:480}
+    }
    });
   }catch(e){
-   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+   stream=await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:true
+   });
   }
+
   video.srcObject=stream;
+
   await new Promise((resolve,reject)=>{
    if(video.readyState>=1)resolve();
-   else{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("VIDEO"))}
+   else{
+    video.onloadedmetadata=resolve;
+    video.onerror=()=>reject(new Error("VIDEO"));
+   }
   });
+
   await video.play();
   if(!video.videoWidth)throw new Error("SIN IMAGEN");
-  showCameraPreview();cameraEnabled=true;
-  syncControls("camera",true);say("CÁMARA ACTIVADA");return true;
+
+  showCameraPreview();
+  cameraEnabled=true;
+  syncControls("camera",true);
+  say("CÁMARA ACTIVADA");
+  return true;
+
  }catch(error){
   console.error(error);
   if(stream)stream.getTracks().forEach(t=>t.stop());
-  stream=null;cameraEnabled=false;syncControls("camera",false);
-  say("ERROR CÁMARA: "+error.name);return false;
+  stream=null;
+  cameraEnabled=false;
+  syncControls("camera",false);
+  say("ERROR CÁMARA: "+error.name);
+  return false;
  }
 }
+
 function stopCamera(){
  if(stream)stream.getTracks().forEach(t=>t.stop());
- stream=null;video.srcObject=null;hideCameraPreview();hideHand();
- cameraEnabled=false;handsEnabled=false;
- syncControls("camera",false);syncControls("hands",false);
+ stream=null;
+ video.srcObject=null;
+ hideCameraPreview();
+ hideHand();
+ cameraEnabled=false;
+ handsEnabled=false;
+ syncControls("camera",false);
+ syncControls("hands",false);
 }
 
 /* GUANTES 3D */
 function createGloveGroup(){
  const group=new THREE.Group();
+
  const mat=new THREE.MeshStandardMaterial({
-  color:0x20252a,roughness:.85,side:THREE.DoubleSide
+  color:0x20252a,
+  roughness:.85,
+  side:THREE.DoubleSide
  });
- const palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat);
+
+ const palm=new THREE.Mesh(
+  new THREE.SphereGeometry(1,24,18),mat
+ );
  group.add(palm);
- const pairs=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+ const pairs=[
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+ ];
+
  const parts=pairs.map(([a,b])=>{
-  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,16),mat);
-  group.add(mesh);return{mesh,a,b};
+  const mesh=new THREE.Mesh(
+   new THREE.CylinderGeometry(1,1,1,16),mat
+  );
+  group.add(mesh);
+  return{mesh,a,b};
  });
+
  const joints=[];
  for(let i=0;i<21;i++){
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat);
-  group.add(mesh);joints.push(mesh);
+  const mesh=new THREE.Mesh(
+   new THREE.SphereGeometry(1,16,12),mat
+  );
+  group.add(mesh);
+  joints.push(mesh);
  }
- group.userData={palm,parts,joints};group.visible=false;scene.add(group);
+
+ group.userData={palm,parts,joints};
+ group.visible=false;
+ scene.add(group);
  return group;
 }
 
 function init3D(){
- if(!window.THREE){say("THREE.JS NO CARGÓ");return}
+ if(!window.THREE){
+  say("THREE.JS NO CARGÓ");
+  return;
+ }
+
  renderer=new THREE.WebGLRenderer({
   canvas:document.getElementById("hand3D"),
-  alpha:true,antialias:true
+  alpha:true,
+  antialias:true
  });
+
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  renderer.setSize(innerWidth,innerHeight);
+
  scene=new THREE.Scene();
+
  camera=new THREE.OrthographicCamera(
-  -innerWidth/2,innerWidth/2,innerHeight/2,-innerHeight/2,.1,2000
+  -innerWidth/2,innerWidth/2,
+  innerHeight/2,-innerHeight/2,
+  .1,2000
  );
+
  camera.position.z=800;
- scene.add(new THREE.AmbientLight(0xffffff,1.5));
- const light=new THREE.DirectionalLight(0xffffff,1.5);
+
+ scene.add(new THREE.AmbientLight(0xffffff,1.4));
+
+ const light=new THREE.DirectionalLight(0xffffff,1.8);
  light.position.set(-200,300,500);
  scene.add(light);
+
+ const blueLight=new THREE.PointLight(0x00bfff,1.3,1000);
+ blueLight.position.set(0,0,400);
+ scene.add(blueLight);
+
  handGroups=[
   [createGloveGroup(),createGloveGroup()],
   [createGloveGroup(),createGloveGroup()]
  ];
+
  raycaster=new THREE.Raycaster();
+
  screens.forEach((s,i)=>create3DKeyboard(s,i));
  updateKeyboardText();
  render3D();
@@ -580,20 +805,29 @@ function render3D(){
  requestAnimationFrame(render3D);
  renderer.render(scene,camera);
 }
+
 function resize(){
  if(!renderer||!camera)return;
+
  renderer.setSize(innerWidth,innerHeight);
- camera.left=-innerWidth/2;camera.right=innerWidth/2;
- camera.top=innerHeight/2;camera.bottom=-innerHeight/2;
+
+ camera.left=-innerWidth/2;
+ camera.right=innerWidth/2;
+ camera.top=innerHeight/2;
+ camera.bottom=-innerHeight/2;
  camera.updateProjectionMatrix();
 
- keyboardGroups.forEach(g=>{if(g)scene.remove(g)});
+ keyboardGroups.forEach(g=>scene.remove(g));
  keyboardGroups=[];
  keyboardMeshes=[];
  keyboardInputTextures=[];
+
  screens.forEach((s,i)=>create3DKeyboard(s,i));
  updateKeyboardText();
- if(keyboardVisible)keyboardGroups.forEach(g=>g.visible=true);
+
+ if(keyboardVisible){
+  keyboardGroups.forEach(g=>g.visible=true);
+ }
 }
 window.addEventListener("resize",resize);
 
@@ -601,18 +835,37 @@ function mapCameraPoint(point,screen){
  const rect=screen.getBoundingClientRect();
  const w=video.videoWidth,h=video.videoHeight;
  if(!w||!h)return{x:0,y:0};
+
  const va=w/h,ba=rect.width/rect.height;
  let sw,sh,cx=0,cy=0;
- if(va>ba){sh=rect.height;sw=sh*va;cx=(sw-rect.width)/2}
- else{sw=rect.width;sh=sw/va;cy=(sh-rect.height)/2}
- return{x:rect.left+point.x*sw-cx,y:rect.top+point.y*sh-cy};
+
+ if(va>ba){
+  sh=rect.height;
+  sw=sh*va;
+  cx=(sw-rect.width)/2;
+ }else{
+  sw=rect.width;
+  sh=sw/va;
+  cy=(sh-rect.height)/2;
+ }
+
+ return{
+  x:rect.left+point.x*sw-cx,
+  y:rect.top+point.y*sh-cy
+ };
 }
 
 function updateHand3D(allHands){
  screens.forEach((screen,eyeIndex)=>{
   for(let hi=0;hi<2;hi++){
-   const group=handGroups[eyeIndex][hi],lm=allHands[hi];
-   if(!lm){group.visible=false;continue}
+   const group=handGroups[eyeIndex][hi];
+   const lm=allHands[hi];
+
+   if(!lm){
+    group.visible=false;
+    continue;
+   }
+
    const pts=lm.map(p=>{
     const m=mapCameraPoint(p,screen);
     return new THREE.Vector3(
@@ -621,61 +874,84 @@ function updateHand3D(allHands){
      THREE.MathUtils.clamp(-p.z*160,-90,90)
     );
    });
-   const d=group.userData,w=pts[5].distanceTo(pts[17]);
+
+   const d=group.userData;
+   const w=pts[5].distanceTo(pts[17]);
+
    d.palm.position.copy(pts[0]).add(pts[9]).multiplyScalar(.5);
    d.palm.scale.set(w*.65,w*.8,Math.max(w*.18,5));
+
    d.parts.forEach(part=>{
     const a=pts[part.a],b=pts[part.b];
     const dir=new THREE.Vector3().subVectors(b,a);
-    const dist=dir.length(),r=Math.max(w*.115,4.5);
+    const dist=dir.length();
+    const r=Math.max(w*.115,4.5);
+
     part.mesh.position.copy(a).add(b).multiplyScalar(.5);
     part.mesh.scale.set(r,dist+r,r);
-    part.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+    part.mesh.quaternion.setFromUnitVectors(
+     new THREE.Vector3(0,1,0),dir.normalize()
+    );
    });
+
    d.joints.forEach((j,i)=>{
     j.position.copy(pts[i]);
     const r=Math.max(w*.115,4.5);
     j.scale.set(r,r,r);
    });
+
    group.visible=true;
   }
  });
 }
 
-/* CURSOR Y LÍNEA */
+/* CURSOR Y LÍNEA DEL ÍNDICE */
 const handOverlays=screens.map(()=>[0,1].map(()=>{
  const cursor=document.createElement("div");
- cursor.className="handCursor";document.body.appendChild(cursor);
+ cursor.className="handCursor";
+ document.body.appendChild(cursor);
+
  const line=document.createElement("div");
- line.className="handLine";document.body.appendChild(line);
+ line.className="handLine";
+ document.body.appendChild(line);
+
  const label=document.createElement("div");
- label.className="fingerLabel";label.textContent="ÍNDICE";
+ label.className="fingerLabel";
+ label.textContent="ÍNDICE";
  document.body.appendChild(label);
+
  return{cursor,line,label};
 }));
 
 function hideHand(){
- if(handGroups.length)handGroups.forEach(eye=>eye.forEach(g=>g.visible=false));
+ if(handGroups.length){
+  handGroups.forEach(eye=>eye.forEach(g=>g.visible=false));
+ }
+
  handOverlays.forEach(eye=>eye.forEach(o=>{
   o.cursor.style.display="none";
   o.line.style.display="none";
   o.label.style.display="none";
  }));
- resetDwell();
+
  reset3DDwell();
  lastButtonTarget=null;
 }
 
-/* INTERACCIÓN CON ÍNDICE */
+/* INTERACCIÓN */
 function interactWithIndex(point){
- let foundButton=null;
  let foundKey=null;
+ let foundButton=null;
 
  if(keyboardVisible){
   for(let i=0;i<screens.length;i++){
    const p=mapCameraPoint(point,screens[i]);
    const mesh=find3DKeyAt(p.x,p.y);
-   if(mesh){foundKey=mesh;break}
+
+   if(mesh){
+    foundKey=mesh;
+    break;
+   }
   }
  }
 
@@ -684,61 +960,100 @@ function interactWithIndex(point){
   update3DKeyDwell(foundKey);
   return;
  }
+
  reset3DDwell();
 
  for(let i=0;i<screens.length;i++){
   const p=mapCameraPoint(point,screens[i]);
   const element=document.elementFromPoint(p.x,p.y);
   if(!element)continue;
+
   const button=element.closest("button");
+
   if(button&&button.matches(".eyeToggle,.control,.app")){
-   foundButton=button;break;
+   foundButton=button;
+   break;
   }
  }
 
  if(foundButton){
-  const targetId=foundButton.dataset.app?"app:"+foundButton.dataset.app:
-   foundButton.dataset.action?"action:"+foundButton.dataset.action:
+  const targetId=foundButton.dataset.app?
+   "app:"+foundButton.dataset.app:
+   foundButton.dataset.action?
+   "action:"+foundButton.dataset.action:
    "toggle:"+foundButton.dataset.toggle;
+
   if(lastButtonTarget!==targetId){
    lastButtonTarget=targetId;
    foundButton.click();
   }
- }else lastButtonTarget=null;
+ }else{
+  lastButtonTarget=null;
+ }
 }
 
 /* MEDIAPIPE */
 async function setupHands(){
  if(hands)return true;
- if(!window.Hands){say("MEDIAPIPE NO CARGÓ");return false}
+
+ if(!window.Hands){
+  say("MEDIAPIPE NO CARGÓ");
+  return false;
+ }
+
  try{
   hands=new Hands({
-   locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
+   locateFile:file=>
+    "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+file
   });
+
   hands.setOptions({
-   maxNumHands:2,modelComplexity:1,
-   minDetectionConfidence:.65,minTrackingConfidence:.65
+   maxNumHands:2,
+   modelComplexity:1,
+   minDetectionConfidence:.65,
+   minTrackingConfidence:.65
   });
+
   hands.onResults(handleHand);
   return true;
+
  }catch(e){
-  console.error(e);say("ERROR MEDIAPIPE");return false;
+  console.error(e);
+  say("ERROR MEDIAPIPE");
+  return false;
  }
 }
 
 async function handLoop(time){
- if(!stream||!handsEnabled){loopStarted=false;return}
+ if(!stream||!handsEnabled){
+  loopStarted=false;
+  return;
+ }
+
  requestAnimationFrame(handLoop);
+
  if(processing||video.readyState<2||time-lastSend<33)return;
- lastSend=time;processing=true;
- try{await hands.send({image:video})}
- catch(e){console.error(e)}
+
+ lastSend=time;
+ processing=true;
+
+ try{
+  await hands.send({image:video});
+ }catch(e){
+  console.error(e);
+ }
+
  processing=false;
 }
 
 function handleHand(results){
  const all=results.multiHandLandmarks||[];
- if(!all.length){hideHand();return}
+
+ if(!all.length){
+  hideHand();
+  return;
+ }
+
  updateHand3D(all);
 
  const hand=all[0];
@@ -759,9 +1074,11 @@ function handleHand(results){
   overlay.label.style.top=p.y+"px";
 
   if(lineEnabled){
-   const dx=p.x-base.x,dy=p.y-base.y;
+   const dx=p.x-base.x;
+   const dy=p.y-base.y;
    const angle=Math.atan2(dy,dx);
    const length=Math.max(90,Math.sqrt(dx*dx+dy*dy)*2);
+
    overlay.line.style.display="block";
    overlay.line.style.left=p.x+"px";
    overlay.line.style.top=p.y+"px";
@@ -783,22 +1100,29 @@ document.querySelectorAll("[data-action]").forEach(button=>{
 
   if(action==="camera"){
    if(!cameraEnabled)await startCamera();
-   else{stopCamera();say("CÁMARA APAGADA")}
+   else{
+    stopCamera();
+    say("CÁMARA APAGADA");
+   }
   }
 
   if(action==="hands"){
    if(!handsEnabled){
     if(!await startCamera())return;
     if(!await setupHands())return;
+
     handsEnabled=true;
+
     if(!loopStarted){
      loopStarted=true;
      requestAnimationFrame(handLoop);
     }
+
     syncControls("hands",true);
     say("SEGUIMIENTO DE MANOS ACTIVADO");
    }else{
-    handsEnabled=false;hideHand();
+    handsEnabled=false;
+    hideHand();
     syncControls("hands",false);
     say("SEGUIMIENTO DESACTIVADO");
    }
