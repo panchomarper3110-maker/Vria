@@ -245,23 +245,19 @@ function stopCamera(){
  syncControls("hands",false);
 }
 
-/* GUANTE NEGRO AJUSTADO */
+/* GUANTE NEGRO CON DEDOS GRUESOS */
 function createGloveGroup(){
  const group=new THREE.Group();
 
  const black=new THREE.MeshStandardMaterial({
   color:0x090909,
-  roughness:.92,
+  roughness:.95,
   metalness:0
  });
 
- const cuffMaterial=new THREE.MeshStandardMaterial({
-  color:0x111111,
-  roughness:1
- });
-
  const palm=new THREE.Mesh(
-  new THREE.SphereGeometry(1,24,18),black
+  new THREE.SphereGeometry(1,32,24),
+  black
  );
  group.add(palm);
 
@@ -275,28 +271,25 @@ function createGloveGroup(){
  ];
 
  const parts=pairs.map(([a,b])=>{
-  const glove=new THREE.Mesh(
-   new THREE.CylinderGeometry(1,1,1,16,1),black
+  const mesh=new THREE.Mesh(
+   new THREE.CylinderGeometry(1,1,1,20,2),
+   black
   );
-  group.add(glove);
-  return {glove,a,b};
+  group.add(mesh);
+  return {mesh,a,b};
  });
 
  const joints=[];
  for(let i=0;i<21;i++){
   const joint=new THREE.Mesh(
-   new THREE.SphereGeometry(1,16,12),black
+   new THREE.SphereGeometry(1,20,16),
+   black
   );
   group.add(joint);
   joints.push(joint);
  }
 
- const cuff=new THREE.Mesh(
-  new THREE.CylinderGeometry(1,1,1,20),cuffMaterial
- );
- group.add(cuff);
-
- group.userData={palm,parts,joints,cuff};
+ group.userData={palm,parts,joints};
  group.visible=false;
  scene.add(group);
  return group;
@@ -354,7 +347,7 @@ function resize(){
 }
 window.addEventListener("resize",resize);
 
-/* AJUSTE AL RECORTE REAL DE CÁMARA */
+/* MAPEO DE LA CÁMARA */
 function mapCameraPoint(point,screen){
  const rect=screen.getBoundingClientRect();
  const videoW=video.videoWidth;
@@ -382,19 +375,7 @@ function mapCameraPoint(point,screen){
  };
 }
 
-function setSegment(mesh,a,b,radius){
- const direction=new THREE.Vector3().subVectors(b,a);
- const length=direction.length();
-
- mesh.position.copy(a).add(b).multiplyScalar(.5);
- mesh.scale.set(radius,length+radius*.7,radius);
- mesh.quaternion.setFromUnitVectors(
-  new THREE.Vector3(0,1,0),
-  direction.normalize()
- );
-}
-
-/* CONSTRUCCIÓN DEL GUANTE SOBRE LOS DEDOS */
+/* COLOCACIÓN DE CADA DEDO */
 function updateHand3D(landmarks){
  const screens=document.querySelectorAll(".screen");
 
@@ -416,61 +397,49 @@ function updateHand3D(landmarks){
 
   const palmWidth=points[5].distanceTo(points[17]);
   const palmLength=points[0].distanceTo(points[9]);
-  const palmCenter=new THREE.Vector3();
 
-  [0,5,9,13,17].forEach(i=>palmCenter.add(points[i]));
-  palmCenter.multiplyScalar(.2);
+  const center=new THREE.Vector3();
+  [0,5,9,13,17].forEach(i=>center.add(points[i]));
+  center.multiplyScalar(.2);
 
-  data.palm.position.copy(palmCenter);
+  data.palm.position.copy(center);
   data.palm.scale.set(
-   Math.max(palmWidth*.77,7),
-   Math.max(palmLength*.66,9),
-   Math.max(palmWidth*.27,4)
+   palmWidth*.62,
+   palmLength*.72,
+   palmWidth*.20
   );
 
   data.parts.forEach(part=>{
    const a=points[part.a];
    const b=points[part.b];
-   const distance=a.distanceTo(b);
+   const direction=new THREE.Vector3().subVectors(b,a);
+   const length=direction.length();
 
-   const fingerWidth=Math.max(
-    palmWidth*.075,
-    distance*.105,
-    2.5
+   const radius=Math.max(palmWidth*.115,4);
+
+   part.mesh.position.copy(a).add(b).multiplyScalar(.5);
+   part.mesh.scale.set(
+    radius,
+    length+radius*.9,
+    radius*.85
    );
 
-   setSegment(part.glove,a,b,fingerWidth);
+   part.mesh.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0,1,0),
+    direction.normalize()
+   );
   });
 
   data.joints.forEach((joint,i)=>{
    joint.position.copy(points[i]);
 
-   const fingerWidth=Math.max(
-    palmWidth*(i===0?.095:.065),
-    2.5
+   const radius=Math.max(
+    palmWidth*(i===0?.105:.105),
+    4
    );
 
-   joint.scale.set(
-    fingerWidth,
-    fingerWidth,
-    fingerWidth*.8
-   );
+   joint.scale.set(radius,radius,radius*.85);
   });
-
-  /* PUÑO DEL GUANTE */
-  const wrist=points[0];
-  const base=new THREE.Vector3(
-   palmCenter.x,
-   palmCenter.y-palmLength*.48,
-   palmCenter.z
-  );
-
-  setSegment(
-   data.cuff,
-   wrist,
-   base,
-   Math.max(palmWidth*.28,5)
-  );
  });
 }
 
@@ -616,7 +585,6 @@ document.querySelectorAll("[data-action]").forEach(button=>{
    if(!handsEnabled){
     const ok=await startCamera();
     if(!ok)return;
-
     if(!await setupHands())return;
 
     handsEnabled=true;
